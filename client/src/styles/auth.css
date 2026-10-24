@@ -1,0 +1,566 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Michroma&display=swap");
+
+/* =====================================
+   BASE AUTH LAYOUT
+===================================== */
+
+.auth-container {
+  display: flex;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #09090b;
+  color: #f5f5f4;
+}
+
+/* =====================================
+   IMAGE AND FORM PANELS
+===================================== */
+
+.auth-image-panel,
+.auth-form-panel {
+  flex: 0 0 50%;
+  width: 50%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  transition: transform 650ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.auth-image-panel {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+
+  padding: 48px;
+
+  background-color: #1c1c20;
+  background-size: cover;
+  background-position: center 65%;
+  background-repeat: no-repeat;
+
+  border-radius: 0 40px 40px 0;
+  overflow: hidden;
+}
+
+.auth-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: #09090b;
+}
+
+/* =====================================
+   SIMULTANEOUS PANEL SLIDING
+===================================== */
+
+.auth-container.register-mode .auth-image-panel {
+  transform: translateX(100%);
+  border-radius: 40px 0 0 40px;
+}
+
+.auth-container.register-mode .auth-form-panel {
+  transform: translateX(-100%);
+}
+
+/* =====================================
+   BRAND IMAGE PANEL CONTENT
+===================================== */
+
+.auth-image-content {
+  position: relative;
+  z-index: 1;
+  max-width: 520px;
+}
+
+.auth-image-content span {
+  display: block;
+  margin-bottom: 24px;
+  font-family: "Michroma", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 3px;
+  word-spacing: 5px;
+  color: #f5f5f4;
+}
+
+.auth-image-content h1 {
+  margin: 0;
+  font-family: "Michroma", sans-serif;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.3px;
+  word-spacing: 8px;
+  color: #f5f5f4;
+}
+
+/* =====================================
+   FORM CONTENT CONTAINER
+===================================== */
+
+.auth-form-content {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* =====================================
+   LOGIN / REGISTER TABS
+===================================== */
+
+.auth-tabs {
+  display: flex;
+  padding: 4px;
+  margin-bottom: 36px;
+  background: #1c1c20;
+  border: 1px solid #303036;
+  border-radius: 6px;
+}
+
+.auth-tabs button {
+  flex: 1;
+  padding: 13px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #a1a1aa;
+  font-family: "Michroma", sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  word-spacing: 4px;
+  cursor: pointer;
+  transition:
+    background-color 250ms ease,
+    color 250ms ease;
+}
+
+.auth-tabs button:hover {
+  color: #ffffff;
+}
+
+.auth-tabs button.active {
+  background: #f5f5f4;
+  color: #09090b;
+}
+
+/* =====================================
+   FORM FADE TRANSITION
+===================================== */
+
+.auth-form-transition {
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+
+.auth-form-transition.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.auth-form-transition.fade-in {
+  opacity: 1;
+}
+
+/* =====================================
+   AUTHENTICATION FORMS
+===================================== */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-form h1 {
+  margin: 0;
+  font-family: "Michroma", sans-serif;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.2px;
+  word-spacing: 8px;
+  color: #f5f5f4;
+}
+
+.auth-form > p {
+  margin: 0 0 18px;
+  color: #a1a1aa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-form label {
+  margin-top: 3px;
+  color: #a1a1aa;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  word-spacing: 4px;
+}
+
+/* =====================================
+   INPUT FIELDS
+===================================== */
+
+.auth-form input {
+  width: 100%;
+  padding: 14px;
+  box-sizing: border-box;
+  background: #1c1c20;
+  border: 1px solid #303036;
+  border-radius: 6px;
+  color: #f5f5f4;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 200ms ease;
+}
+
+.auth-form input::placeholder {
+  color: #71717a;
+}
+
+.auth-form input:focus {
+  border-color: #b1b1b8;
+}
+
+.auth-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   PASSWORD VISIBILITY BUTTON
+===================================== */
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 80px;
+}
+
+.password-field button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.password-field button:hover {
+  color: #ffffff;
+}
+
+/* =====================================
+   FORGOT PASSWORD
+===================================== */
+
+.forgot-link {
+  display: block;
+  margin-top: 2px;
+  color: #a1a1aa;
+  text-align: right;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  color: #f5f5f4;
+  text-decoration: underline;
+}
+
+/* =====================================
+   SUBMIT BUTTON
+===================================== */
+
+.auth-submit {
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #f5f5f4;
+  border-radius: 6px;
+  background: #f5f5f4;
+  color: #09090b;
+  font-family: "Michroma", sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  word-spacing: 5px;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: transparent;
+  color: #f5f5f4;
+}
+
+.auth-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   AUTH MODE SWITCH LINKS
+===================================== */
+
+.auth-form .auth-switch {
+  margin: 20px 0 0;
+  color: #a1a1aa;
+  text-align: center;
+  font-size: 12px;
+}
+
+.auth-switch a {
+  color: #f5f5f4;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* =====================================
+   ERROR / SUCCESS MESSAGES
+===================================== */
+
+.auth-form .auth-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-form .auth-success {
+  margin: 0;
+  color: #4ade80;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================
+   KEYBOARD ACCESSIBILITY
+===================================== */
+
+.auth-tabs button:focus-visible,
+.auth-submit:focus-visible,
+.auth-form input:focus-visible,
+.password-field button:focus-visible,
+.auth-switch a:focus-visible,
+.forgot-link:focus-visible {
+  outline: 2px solid #f5f5f4;
+  outline-offset: 3px;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 1024px) {
+  .auth-image-panel,
+  .auth-form-panel {
+    padding: 32px;
+  }
+
+  .auth-form-content {
+    max-width: 380px;
+  }
+
+  .auth-image-content h1 {
+    font-size: 20px;
+    word-spacing: 6px;
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 768px) {
+  .auth-container {
+    display: block;
+    min-height: 100dvh;
+  }
+
+  .auth-image-panel {
+    display: none;
+  }
+
+  .auth-form-panel {
+    width: 100%;
+    min-height: 100dvh;
+    padding: 32px 24px;
+    transform: none;
+  }
+
+  .auth-container.register-mode .auth-form-panel {
+    transform: none;
+  }
+
+  .auth-form-content {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .auth-tabs {
+    margin-bottom: 30px;
+  }
+
+  .auth-form h1 {
+    font-size: 19px;
+    word-spacing: 7px;
+  }
+}
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 380px) {
+  .auth-form-panel {
+    padding: 24px 16px;
+  }
+
+  .auth-tabs button {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .auth-form h1 {
+    font-size: 17px;
+    word-spacing: 5px;
+  }
+
+  .auth-form input {
+    padding: 12px;
+  }
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-image-panel,
+  .auth-form-panel,
+  .auth-form-transition,
+  .auth-tabs button,
+  .auth-submit,
+  .auth-form input {
+    transition: none;
+  }
+}
+
+.auth-image-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.65) 0%,
+    rgba(0, 0, 0, 0.2) 45%,
+    transparent 80%
+  );
+
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-image-content {
+  position: relative;
+  z-index: 2;
+
+  width: 100%;
+  max-width: 520px;
+}
+
+.auth-image-content span,
+.auth-image-content h1 {
+  color: #ffffff;
+}
+/* =====================================
+   AUTH DESKTOP SIZE ADJUSTMENTS
+===================================== */
+
+@media (min-width: 1025px) {
+
+  /* Make the login form narrower */
+  .auth-form-content {
+    max-width: 336px;
+  }
+
+  /* Reduce tab sizes */
+  .auth-tabs {
+    margin-bottom: 30px;
+  }
+
+  .auth-tabs button {
+    padding: 10px 8px;
+    font-size: 9px;
+  }
+
+  /* Smaller heading */
+  .auth-form h1 {
+    font-size: 19px;
+  }
+
+  /* Smaller subtitle */
+  .auth-form > p {
+    font-size: 11px;
+    margin-bottom: 14px;
+  }
+
+  /* Smaller form labels */
+  .auth-form label {
+    font-size: 9px;
+  }
+
+  /* Smaller input fields */
+  .auth-form input {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  /* Smaller spacing between elements */
+  .auth-form {
+    gap: 12px;
+  }
+
+  /* Smaller sign-in button */
+  .auth-submit {
+    padding: 12px;
+    font-size: 9px;
+  }
+
+  .forgot-link,
+  .auth-form .auth-switch {
+    font-size: 10px;
+  }
+
+  /* Reduce branding text on image */
+  .auth-image-content span {
+    font-size: 10px;
+    margin-bottom: 20px;
+  }
+
+  .auth-image-content h1 {
+    font-size: 22px;
+    line-height: 1.8;
+  }
+}

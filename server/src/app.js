@@ -1,0 +1,30 @@
+
+const express = require("express");
+const cors = require("cors");
+
+const authRoutes = require("./routes/auth.routes");
+const errorHandler = require("./middlewares/error.middleware");
+const sessionMiddleware = require("./config/session");
+
+const app = express();
+
+app.use(cors({
+  origin : "http://localhost:5173",
+  credentials : true,
+}));
+
+app.use(express.json());
+
+app.use(sessionMiddleware);
+
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    message: "kiwo.men API is running",
+  });
+});
+
+app.use("/api/auth", authRoutes);
+
+app.use(errorHandler);
+
+module.exports = app;

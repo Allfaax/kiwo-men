@@ -29,3 +29,11 @@ Purpose: Store customer and admin account information.
 - Customer registration must always assign the customer role.
 - Only authorized admins can block/unblock accounts.
 - Blocked accounts must be denied protected access.
+
+## Registration Rules
+
+- Public registration creates customer accounts only.
+- Passwords are hashed using bcrypt.
+- New users are initially unverified.
+- Email must be unique.
+- Registration does not automatically authenticate the customer.
