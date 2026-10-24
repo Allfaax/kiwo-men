@@ -1,11 +1,13 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { registerCustomer } from "../../services/auth.services";
 
 function Register() {
-  const [loading,setLoading] = useState(false);
-  const [success,setSuccess] = useState("");
+  const { switchPage } = useOutletContext();
+
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -127,7 +129,11 @@ function Register() {
         </p>
       )}
 
-      {error && <p role="alert" className="auth-error">{error}</p>}
+      {error && (
+        <p role="alert" className="auth-error">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
@@ -138,7 +144,16 @@ function Register() {
       </button>
 
       <p className="auth-switch">
-        Already a member? <Link to="/login">Sign in</Link>
+        Already a member?{" "}
+        <Link
+          to="/login"
+          onClick={(e) => {
+            e.preventDefault();
+            switchPage("/login");
+          }}
+        >
+          Sign in
+        </Link>
       </p>
     </form>
   );

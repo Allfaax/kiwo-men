@@ -1,9 +1,10 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { loginCustomer } from "../../services/auth.services";
 
 function Login() {
+  const { switchPage } = useOutletContext();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -85,12 +86,25 @@ function Login() {
         </p>
       )}
 
-      <button type="submit" className="auth-submit" disabled={loading}>
+      <button
+        type="submit"
+        className="auth-submit"
+        disabled={loading}
+      >
         {loading ? "SIGNING IN..." : "SIGN IN →"}
       </button>
 
       <p className="auth-switch">
-        New to kiwo.men? <Link to="/register">Create an account</Link>
+        New to kiwo.men?{" "}
+        <Link
+          to="/register"
+          onClick={(e) => {
+            e.preventDefault();
+            switchPage("/register");
+          }}
+        >
+          Create an account
+        </Link>
       </p>
     </form>
   );

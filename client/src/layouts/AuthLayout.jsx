@@ -4,7 +4,6 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import "../styles/auth.css";
 import authImage from "../assets/login-page-pic.png";
 
-
 function AuthLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -36,15 +35,15 @@ function AuthLayout() {
     <main
       className={`auth-container ${slideToRegister ? "register-mode" : ""}`}
     >
-    <section
-      className="auth-image-panel"
-      style={{ backgroundImage: `url(${authImage})` }}
-    >
-      <div className="auth-image-content">
-        <span>KIWO / MEN</span>
-        <h1>Architectural essentials for modern masculinity.</h1>
-      </div>
-    </section>
+      <section
+        className="auth-image-panel"
+        style={{ backgroundImage: `url(${authImage})` }}
+      >
+        <div className="auth-image-content">
+          <span>KIWO / MEN</span>
+          <h1>Architectural essentials for modern masculinity.</h1>
+        </div>
+      </section>
 
       <section className="auth-form-panel">
         <div className="auth-form-content">
@@ -71,7 +70,7 @@ function AuthLayout() {
               isFading ? "fade-out" : "fade-in"
             }`}
           >
-            <Outlet />
+            <Outlet context={{ switchPage }} />
           </div>
         </div>
       </section>
