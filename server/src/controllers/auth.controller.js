@@ -1,4 +1,12 @@
-const {registerCustomer , loginCustomer} = require('../services/auth.service'); 
+const {
+  registerCustomer,
+  loginCustomer,
+  resendVerificationOtp,
+  forgotPassword,
+  resetPassword,
+} = require('../services/auth.service'); 
+
+const {verifyEmailOtp} = require("../services/otp.service");
 
 const register = async (req,res) => {
   const user = await registerCustomer(req.body);
@@ -18,15 +26,21 @@ const login = async (req,res,next) => {
     if(err) return next(err);
 
     req.session.userId = user.id.toString();
+    req.session.sessionVersion = user.sessionVersion ?? 0;
 
     req.session.save((err) => {
       if(err) return next(err);
 
-      res.status(200).json({
-        success : true,
-        message : "Login successful",
-        data : user,
-      });
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
+      data: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
     });
   });
 };
@@ -63,4 +77,98 @@ const getMe = (req, res) => {
   });
 };
 
-module.exports = {register , login , logout , getMe};
+
+const resendOtp = async (req,res,next) => {
+  try{
+    const result = await resendVerificationOtp(req.body.email);
+
+    res.status(200).json(result);
+  }catch(error){
+    next(error);;
+  }
+};
+
+
+const verifyOtp = async (req, res, next) => {
+  try {
+    const { email, code } = req.body;
+
+    const result = await verifyEmailOtp(email, code);
+
+    // Regenerate the session ID to prevent session fixation.
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+
+      req.session.userId = result.userId;
+      req.session.sessionVersion = result.sessionVersion ?? 0;
+
+      // Save the session before responding.
+      req.session.save((err) => {
+        if (err) return next(err);
+
+        res.status(200).json({
+          message: result.message,
+        });
+      });
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+const requestPasswordReset = async (req, res, next) => {
+  try {
+    const result = await forgotPassword(req.body.email);
+
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+const confirmPasswordReset = async (req, res, next) => {
+  try {
+    const { email, code, newPassword } = req.body;
+
+    const result = await resetPassword(
+      email,
+      code,
+      newPassword
+    );
+
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+
+      req.session.userId = result.userId;
+      req.session.sessionVersion = result.sessionVersion;
+
+      req.session.save((err) => {
+        if (err) return next(err);
+
+        res.status(200).json({
+          success: true,
+          message: "Password reset successfull",
+        });
+      });
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+module.exports = {
+  register,
+  login,
+  logout,
+  getMe,
+  resendOtp,
+  verifyOtp,
+  requestPasswordReset,
+  confirmPasswordReset,
+};

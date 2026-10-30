@@ -9,13 +9,28 @@ function AuthLayout() {
   const navigate = useNavigate();
   const timerRef = useRef(null);
 
-  const isRegister = location.pathname === "/register";
+  const hideAuthTabs = [
+    "/verify-otp",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(location.pathname);
+  
+  const isRegister =
+    location.pathname === "/register" ||
+    location.pathname === "/verify-otp";
+
   const [isFading, setIsFading] = useState(false);
   const [slideToRegister, setSlideToRegister] = useState(isRegister);
 
   useEffect(() => {
     return () => clearTimeout(timerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!isFading) {
+      setSlideToRegister(isRegister);
+    }
+  }, [isRegister, isFading]);
 
   const switchPage = (path) => {
     if (location.pathname === path || isFading) return;
@@ -47,23 +62,25 @@ function AuthLayout() {
 
       <section className="auth-form-panel">
         <div className="auth-form-content">
-          <div className="auth-tabs">
-            <button
-              type="button"
-              className={!slideToRegister ? "active" : ""}
-              onClick={() => switchPage("/login")}
-            >
-              SIGN IN
-            </button>
+          {!hideAuthTabs && (
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={!slideToRegister ? "active" : ""}
+                onClick={() => switchPage("/login")}
+              >
+                SIGN IN
+              </button>
 
-            <button
-              type="button"
-              className={slideToRegister ? "active" : ""}
-              onClick={() => switchPage("/register")}
-            >
-              REGISTER
-            </button>
-          </div>
+              <button
+                type="button"
+                className={slideToRegister ? "active" : ""}
+                onClick={() => switchPage("/register")}
+              >
+                REGISTER
+              </button>
+            </div>
+          )}
 
           <div
             className={`auth-form-transition ${

@@ -10,7 +10,14 @@ const requireAuth = async (req,res,next) => {
     });
   }
 
-  const user = await User.findById({userId});
+  const user = await User.findById(userId);
+
+  if (req.session.sessionVersion !==(user.sessionVersion ?? 0)) {
+    const error = new Error("Session expired. Please sign in again.");
+    error.statusCode = 401;
+    throw error;
+  }
+
 
   if(!user || user.isBlocked){
     return req.session.destroy((err) => {

@@ -1,10 +1,11 @@
 
 import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useOutletContext, useNavigate } from "react-router-dom";
 import { registerCustomer } from "../../services/auth.services";
 
 function Register() {
   const { switchPage } = useOutletContext();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
@@ -41,20 +42,16 @@ function Register() {
     setLoading(true);
 
     try {
-      const result = await registerCustomer({
+      await registerCustomer({
         name: form.name,
         email: form.email,
         password: form.password,
       });
 
-      setSuccess(result.message);
-
-      setForm({
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: "",
-      });
+      navigate(
+        `/verify-otp?email=${encodeURIComponent(form.email.trim().toLowerCase())}`,
+        { replace: true }
+      );
     } catch (err) {
       setError(err.message);
     } finally {

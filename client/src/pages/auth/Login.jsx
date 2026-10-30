@@ -1,10 +1,14 @@
 
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { loginCustomer } from "../../services/auth.services";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { loginCustomer , getCurrentUser} from "../../services/auth.services";
 
 function Login() {
   const { switchPage } = useOutletContext();
+  const navigate = useNavigate();
+  const { setUser } = useAuth();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,21 +29,32 @@ function Login() {
     }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    try {
-      const result = await loginCustomer(form);
-      console.log("Login successful:", result.data);
-      // We'll redirect after creating protected frontend routes.
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+  setError("");
+  setLoading(true);
+
+  try {
+    await loginCustomer(form);
+
+    const result = await getCurrentUser();
+
+    console.log("GET ME RESPONSE:", result);
+
+    if (!result?.data) {
+      throw new Error("Unable to retrieve your account");
     }
-  };
+
+    setUser(result.data);
+
+    navigate("/", { replace: true });
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
