@@ -9,7 +9,22 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(8).max(72),
 }).strict();
 
+
+
+const requestEmailChangeSchema = z.object({
+  newEmail: z.email().toLowerCase(),
+  currentPassword: z.string().min(1),
+}).strict();
+
+
+const verifyEmailChangeSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
+}).strict();
+
+
 module.exports = {
    updateProfileSchema,
    changePasswordSchema,
+   requestEmailChangeSchema,
+   verifyEmailChangeSchema,
   };

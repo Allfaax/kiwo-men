@@ -11,7 +11,7 @@ const otpSchema = mongoose.Schema(
 
     purpose: {
       type: String,
-      enum: ["email_verification", "password_reset"],
+      enum: ["email_verification", "password_reset", "email_change"],
       required: true,
     },
 
@@ -35,6 +35,13 @@ const otpSchema = mongoose.Schema(
     lastSentAt: {
       type: Date,
       required: true,
+    },
+
+    pendingEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
     },
   },
   { timestamps: true }

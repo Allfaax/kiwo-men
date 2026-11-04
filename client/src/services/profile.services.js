@@ -59,3 +59,50 @@ export async function changePassword(data) {
 
   return result;
 }
+
+
+
+
+export async function requestEmailChange(data) {
+  const response = await fetch(
+    `${API_URL}/me/email/change-request`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(data),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to request email change");
+  }
+
+  return result;
+}
+
+export async function verifyEmailChange(code) {
+  const response = await fetch(
+    `${API_URL}/me/email/verify`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ code }),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to verify email change");
+  }
+
+  return result;
+}

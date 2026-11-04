@@ -1,8 +1,18 @@
 const express = require("express");
 const { requireAuth } = require("../middlewares/auth.middleware");
 const  validate  = require("../middlewares/validate.middleware");
-const { updateProfile , updateProfilePicture , updatePassword} = require("../controllers/user/profile.controller");
-const { updateProfileSchema , changePasswordSchema } = require("../validators/profile.validator");
+
+const {
+  updateProfile,
+  updateProfilePicture,
+  updatePassword,
+  requestEmailChangeController,
+  verifyEmailChangeController,
+} = require("../controllers/user/profile.controller");
+
+const {verifyEmailChangeSchema} = require("../validators/profile.validator")
+
+const { updateProfileSchema , changePasswordSchema , requestEmailChangeSchema} = require("../validators/profile.validator");
 const {uploadProfileImage} = require("../middlewares/upload.middleware");
 
 const {
@@ -75,6 +85,21 @@ router.patch(
   "/me/addresses/:addressId/default",
   requireAuth,
   makeDefaultAddress
+);
+
+router.post(
+  "/me/email/change-request",
+  requireAuth,
+  validate(requestEmailChangeSchema),
+  requestEmailChangeController
+);
+
+
+router.post(
+  "/me/email/verify",
+  requireAuth,
+  validate(verifyEmailChangeSchema),
+  verifyEmailChangeController
 );
 
 

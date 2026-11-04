@@ -1,6 +1,9 @@
 
 const bcrypt = require("bcrypt");
 const User = require("../models/user.model");
+const Otp = require("../models/otp.model");
+const { generateOtp, hashOtp } = require("../utils/otp.util");
+const { createAndSendEmailChangeOtp } = require("./otp.service");
 
 async function changePassword(userId, currentPassword, newPassword) {
   const user = await User.findById(userId).select("+passwordHash");
@@ -43,4 +46,58 @@ async function changePassword(userId, currentPassword, newPassword) {
   };
 }
 
-module.exports = { changePassword };
+
+
+
+
+async function requestEmailChange(userId, newEmail, currentPassword) {
+  const user = await User.findById(userId).select("+passwordHash");
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Verify the customer's current password.
+  const isValid = await bcrypt.compare(
+    currentPassword,
+    user.passwordHash
+  );
+
+  if (!isValid) {
+    const error = new Error("Current password is incorrect");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const normalizedEmail = newEmail.trim().toLowerCase();
+
+  if (normalizedEmail === user.email) {
+    const error = new Error("New email must be different");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Check whether another customer already uses this email.
+  const existingUser = await User.findOne({
+    email: normalizedEmail,
+  });
+
+  if (existingUser) {
+    const error = new Error("Email is already registered");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  // Delegate OTP creation and delivery to the OTP service.
+  await createAndSendEmailChangeOtp(user, normalizedEmail);
+
+  return {
+    message: "Verification code sent to your new email",
+  };
+}
+
+
+
+module.exports = { changePassword , requestEmailChange};

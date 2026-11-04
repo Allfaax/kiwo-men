@@ -18,24 +18,25 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true;
 
-    async function checkAuth() {
-      try {
-        const result = await getCurrentUser();
+  async function checkAuth() {
+    try {
+      const result = await getCurrentUser();
 
-        if (active) {
-          // Our current /me controller returns { user: ... }
-          setUser(result?.data ?? null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(err.message);
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+      if (active) {
+        setUser(result?.data ?? null);
+        setError(null);
+      }
+    } catch (err) {
+      if (active) {
+        setUser(null);
+        setError(err.message);
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
       }
     }
+  }
 
     checkAuth();
 

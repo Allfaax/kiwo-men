@@ -1,6 +1,7 @@
 const User = require("../../models/user.model");
 const { uploadProfilePicture } = require("../../services/upload.service");
-const { changePassword } = require("../../services/profile.service");
+const { changePassword , requestEmailChange } = require("../../services/profile.service");
+const { verifyEmailChangeOtp } = require("../../services/otp.service");
 
 const updateProfile = async (req, res, next) => {
   try {
@@ -116,8 +117,53 @@ const updatePassword = async (req, res, next) => {
 
 
 
+const requestEmailChangeController = async (req, res, next) => {
+  try {
+    const { newEmail, currentPassword } = req.body;
+
+    const result = await requestEmailChange(
+      req.user._id,
+      newEmail,
+      currentPassword
+    );
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+const verifyEmailChangeController = async (req, res, next) => {
+  try {
+    const { code } = req.body;
+
+    const result = await verifyEmailChangeOtp(
+      req.user._id,
+      code
+    );
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: {
+        email: result.email,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 module.exports = {
    updateProfile,
    updateProfilePicture,
    updatePassword,
+   requestEmailChangeController,
+   verifyEmailChangeController,
   };

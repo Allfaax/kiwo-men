@@ -42,5 +42,20 @@ If you did not request a password reset, you can safely ignore this email.`,
 }
 
 
+async function sendEmailChangeOtp(email, otp) {
+  await transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: email,
+    subject: "Confirm your new email - kiwo.men",
+    text: `We received a request to change your kiwo.men account email.
 
-module.exports = {sendVerificationOtp , sendPasswordResetOtp};
+Your email change verification code is ${otp}.
+
+This code expires in 5 minutes.
+
+If you did not request this change, please secure your account.`,
+  });
+}
+
+
+module.exports = {sendVerificationOtp , sendPasswordResetOtp , sendEmailChangeOtp};
