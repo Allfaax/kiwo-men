@@ -73,6 +73,7 @@ const getMe = (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      profileImageUrl: req.user.profileImageUrl,
     },
   });
 };

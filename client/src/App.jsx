@@ -10,12 +10,16 @@ import VerifyOtp from "./pages/auth/verify.otp";
 import Home from "./pages/Home";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
+import Profile from "./pages/profile/Profile";
+import ChangePassword from "./pages/profile/ChangePassword";
+
 
 function App() {
   return (
     <Routes>
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Home />} />
+         <Route path="/profile" element={<Profile />} />
+         <Route path="/profile/change-password" element={<ChangePassword />} />
       </Route>
 
       <Route element={<AuthLayout />}>
@@ -25,7 +29,11 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
+
+      <Route path="/" element={<Home />} />
+      
     </Routes>
+    
   );
 }
 
