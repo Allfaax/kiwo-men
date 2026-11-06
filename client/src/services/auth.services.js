@@ -140,3 +140,18 @@ export async function resetPassword(data) {
 
   return result;
 }
+
+export async function logoutUser() {
+  const response = await fetch(`${API_URL}/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Logout failed");
+  }
+
+  return result;
+}

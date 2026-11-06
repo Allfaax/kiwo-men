@@ -48,7 +48,11 @@ const handleSubmit = async (e) => {
 
     setUser(result.data);
 
-    navigate("/", { replace: true });
+    if (result.data.role === "admin") {
+      navigate("/admin", { replace: true });
+    } else {
+      navigate("/", { replace: true });
+    }
   } catch (err) {
     setError(err.message);
   } finally {
