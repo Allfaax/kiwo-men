@@ -30,4 +30,28 @@ const uploadProfileImage = multer({
   },
 }).single("profileImage");
 
-module.exports = { uploadProfileImage };
+const uploadCategoryImage = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 2 * 1024 * 1024, // 2 MB
+    files: 1,
+  },
+}).single("thumbnail");
+
+
+const uploadProductImages = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 2 * 1024 * 1024,
+    files: 8,
+  },
+}).array("images", 8);
+
+
+module.exports = {
+  uploadProfileImage,
+  uploadCategoryImage,
+  uploadProductImages,
+};

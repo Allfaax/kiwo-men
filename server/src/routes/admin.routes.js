@@ -4,7 +4,10 @@ const {
    getCustomersController,
    blockCustomerController,
    unblockCustomerController,
-  } = require("../controllers/admin.controller");
+  } = require("../controllers/admin/customer.controller");
+
+const categoryRoutes = require("./admin/category.routes");
+const productRoutes = require("./admin/product.routes");
 
 const router = express.Router();
 
@@ -12,22 +15,13 @@ const router = express.Router();
 router.use(requireAuth);
 router.use(authorize("admin"));
 
-// Temporary endpoint to test admin authorization.
-router.get("/dashboard", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Welcome to the admin dashboard",
-    data: {
-      id: req.user._id,
-      name: req.user.name,
-      role: req.user.role,
-    },
-  });
-});
 
 router.get("/customers", getCustomersController);
 
 router.patch("/customers/:userId/block", blockCustomerController);
 router.patch("/customers/:userId/unblock", unblockCustomerController);
+
+router.use("/categories", categoryRoutes);
+router.use("/products", productRoutes);
 
 module.exports = router;

@@ -5,6 +5,8 @@ const cors = require("cors");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const adminRoutes = require("./routes/admin.routes");
+const productRoutes = require("./routes/product.routes");
+const categoryRoutes = require("./routes/category.routes");
 const errorHandler = require("./middlewares/error.middleware");
 const sessionMiddleware = require("./config/session");
 
@@ -29,6 +31,10 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/admin", adminRoutes);
+
+
+app.use("/api/products", productRoutes);
+app.use("/api/categories", categoryRoutes); 
 
 app.use(errorHandler);
 

@@ -1,7 +1,7 @@
 const {
   getCustomers,
   blockCustomer,
-  unblockCustomer,} = require("../services/admin.services");
+  unblockCustomer,} = require("../../services/admin.services");
 
 const getCustomersController = async (req, res, next) => {
   try {

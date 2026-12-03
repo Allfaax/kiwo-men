@@ -1,0 +1,785 @@
+
+/* =====================================
+   HOMEPAGE
+===================================== */
+
+.home-page {
+  width: 100%;
+  background: #09090b;
+  color: #f5f5f4;
+}
+
+/* =====================================
+   HERO SECTION
+===================================== */
+
+.home-hero {
+  position: relative;
+  width: 100%;
+  min-height: max(620px, calc(100svh - 72px));
+
+  display: flex;
+  align-items: center;
+
+  overflow: hidden;
+  isolation: isolate;
+  background: #09090b;
+}
+
+/* =====================================
+   HERO BACKGROUND IMAGE
+===================================== */
+
+.home-hero-image {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  /*
+    The new campaign image has a wide composition.
+    Contain preserves the complete image instead
+    of aggressively cropping the model.
+  */
+
+  object-fit: contain;
+  object-position: right center;
+
+  z-index: -2;
+}
+
+/* =====================================
+   DARK IMAGE OVERLAY
+===================================== */
+
+.home-hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  background:
+    linear-gradient(
+      90deg,
+      #09090b 0%,
+      rgba(9, 9, 11, 0.96) 15%,
+      rgba(9, 9, 11, 0.78) 32%,
+      rgba(9, 9, 11, 0.28) 60%,
+      rgba(9, 9, 11, 0.05) 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(9, 9, 11, 0.5) 0%,
+      transparent 35%,
+      rgba(9, 9, 11, 0.12) 100%
+    );
+}
+
+/* =====================================
+   HERO CONTENT
+===================================== */
+
+.home-hero-content {
+  position: relative;
+
+  width: 100%;
+  max-width: 1400px;
+
+  margin: 0 auto;
+  padding: 65px 8% 95px;
+}
+
+/* =====================================
+   EYEBROW TEXT
+===================================== */
+
+.home-hero-eyebrow {
+  margin: 0 0 23px;
+
+  color: #b4b4ba;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+  font-weight: 400;
+
+  letter-spacing: 2.2px;
+  word-spacing: 4px;
+}
+
+/* =====================================
+   MAIN HEADING
+===================================== */
+
+.home-hero-content h1 {
+  margin: 0;
+
+  color: #f5f5f4;
+
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(58px, 7.2vw, 100px);
+  font-weight: 400;
+
+  line-height: 0.9;
+  letter-spacing: -2px;
+}
+
+.home-hero-content h1 span {
+  color: #a1a1aa;
+  font-style: italic;
+}
+
+/* =====================================
+   DESCRIPTION
+===================================== */
+
+.home-hero-description {
+  max-width: 350px;
+
+  margin: 25px 0 26px;
+
+  color: #c4c4ca;
+
+  font-size: 12px;
+  font-weight: 400;
+
+  line-height: 1.8;
+  letter-spacing: 0.2px;
+}
+
+/* =====================================
+   HERO BUTTON
+===================================== */
+
+.home-hero-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+
+  min-width: 220px;
+
+  padding: 13px 16px;
+
+  border: 1px solid rgba(245, 245, 244, 0.65);
+
+  color: #f5f5f4;
+  background: transparent;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+
+  letter-spacing: 1.1px;
+  text-decoration: none;
+
+  transition:
+    background 250ms ease,
+    color 250ms ease,
+    border-color 250ms ease;
+}
+
+.home-hero-button span {
+  font-size: 13px;
+  transition: transform 250ms ease;
+}
+
+.home-hero-button:hover {
+  background: #f5f5f4;
+  color: #09090b;
+  border-color: #f5f5f4;
+}
+
+.home-hero-button:hover span {
+  transform: translate(3px, -3px);
+}
+
+/* =====================================
+   HERO BOTTOM INFORMATION
+===================================== */
+
+.home-hero-footer {
+  position: absolute;
+  bottom: 24px;
+  left: 8%;
+  right: 8%;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding-top: 15px;
+  border-top: 1px solid rgba(245, 245, 244, 0.2);
+
+  color: #a1a1aa;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 7px;
+  letter-spacing: 1.2px;
+}
+
+.home-scroll-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-scroll-indicator span {
+  color: #f5f5f4;
+  font-size: 14px;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 900px) {
+
+  .home-hero-content {
+    padding-left: 6%;
+    padding-right: 6%;
+  }
+
+  .home-hero-content h1 {
+    font-size: clamp(60px, 9.5vw, 88px);
+  }
+
+  .home-hero-footer {
+    left: 6%;
+    right: 6%;
+  }
+
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+
+  .home-hero {
+    min-height: max(650px, calc(100svh - 66px));
+    align-items: center;
+  }
+
+  .home-hero-image {
+    width: 100%;
+    height: 100%;
+
+    /*
+      On mobile, use cover because the portrait
+      layout is much narrower than the campaign image.
+    */
+
+    object-fit: cover;
+    object-position: 70% center;
+
+    opacity: 0.55;
+  }
+
+  .home-hero-overlay {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(9, 9, 11, 0.88) 0%,
+        rgba(9, 9, 11, 0.63) 55%,
+        rgba(9, 9, 11, 0.3) 100%
+      ),
+      linear-gradient(
+        0deg,
+        rgba(9, 9, 11, 0.85) 0%,
+        transparent 55%
+      );
+  }
+
+  .home-hero-content {
+    padding: 55px 7% 100px;
+  }
+
+  .home-hero-eyebrow {
+    margin-bottom: 22px;
+    font-size: 7px;
+    letter-spacing: 1.8px;
+  }
+
+  .home-hero-content h1 {
+    font-size: clamp(54px, 13vw, 76px);
+    letter-spacing: -1.5px;
+    line-height: 0.92;
+  }
+
+  .home-hero-description {
+    max-width: 300px;
+    margin: 23px 0;
+    font-size: 11px;
+  }
+
+  .home-hero-button {
+    min-width: 205px;
+    padding: 12px 14px;
+    gap: 20px;
+    font-size: 7px;
+  }
+
+  .home-hero-footer {
+    left: 7%;
+    right: 7%;
+    bottom: 20px;
+    font-size: 6px;
+    letter-spacing: 0.8px;
+  }
+
+  .home-scroll-indicator {
+    gap: 6px;
+  }
+
+}
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 380px) {
+
+  .home-hero-content h1 {
+    font-size: 56px;
+  }
+
+  .home-hero-eyebrow {
+    font-size: 6px;
+  }
+
+  .home-hero-footer {
+    font-size: 5px;
+  }
+
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .home-hero-button,
+  .home-hero-button span {
+    transition: none;
+  }
+
+}
+
+
+/* =====================================
+   HOMEPAGE PRODUCTS SECTION
+===================================== */
+
+.home-products {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 90px 8%;
+  scroll-margin-top: 72px;
+}
+
+/* =====================================
+   SECTION HEADING
+===================================== */
+
+.home-products-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 35px;
+}
+
+.home-section-eyebrow {
+  margin: 0 0 14px;
+  color: #a1a1aa;
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.home-products-heading h2 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 400;
+  line-height: 1;
+  color: #f5f5f4;
+}
+
+.home-products-heading h2 span {
+  color: #92929a;
+  font-style: italic;
+}
+
+.home-products-description {
+  max-width: 310px;
+  margin: 0 0 3px;
+  color: #a1a1aa;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* =====================================
+   PRODUCT GRID
+===================================== */
+
+.home-product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* =====================================
+   PRODUCT IMAGE
+===================================== */
+
+.home-product-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  background: #18181b;
+}
+
+.home-product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+
+.home-product-card:hover .home-product-image img {
+  transform: scale(1.04);
+}
+
+.home-product-no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #71717a;
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+}
+
+/* =====================================
+   STOCK INDICATION
+===================================== */
+
+.home-product-stock {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 9px 11px;
+  background: rgba(9, 9, 11, 0.85);
+  color: #f5f5f4;
+  font-family: "Michroma", sans-serif;
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+
+/* =====================================
+   PRODUCT INFORMATION
+===================================== */
+
+.home-product-info {
+  padding-top: 15px;
+}
+
+.home-product-category {
+  color: #8b8b94;
+  font-family: "Michroma", sans-serif;
+  font-size: 7px;
+  letter-spacing: 1.5px;
+}
+
+.home-product-info h3 {
+  margin: 8px 0 7px;
+  color: #f5f5f4;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 23px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.home-product-price {
+  margin: 0;
+  color: #c4c4ca;
+  font-size: 12px;
+}
+
+.home-product-unavailable {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+/* =====================================
+   LOADING SKELETON
+===================================== */
+
+.home-product-skeleton {
+  aspect-ratio: 0.82;
+  background: linear-gradient(
+    110deg,
+    #18181b 8%,
+    #29292e 18%,
+    #18181b 33%
+  );
+  background-size: 200% 100%;
+  animation: home-product-loading 1.5s linear infinite;
+}
+
+@keyframes home-product-loading {
+  to {
+    background-position-x: -200%;
+  }
+}
+
+/* =====================================
+   ERROR / EMPTY STATES
+===================================== */
+
+.home-product-message {
+  padding: 55px 20px;
+  border: 1px solid #27272a;
+  text-align: center;
+}
+
+.home-product-message p {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.home-product-message button {
+  margin-top: 18px;
+  padding: 11px 20px;
+  border: 1px solid #52525b;
+  background: transparent;
+  color: #f5f5f4;
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+  cursor: pointer;
+}
+
+/* =====================================
+   EXPLORE ALL PRODUCTS
+===================================== */
+
+.home-products-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 42px;
+}
+
+.home-explore-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-width: 230px;
+  padding: 14px 18px;
+  border: 1px solid #52525b;
+  color: #f5f5f4;
+  background: transparent;
+  font-family: "Michroma", sans-serif;
+  font-size: 8px;
+  letter-spacing: 1px;
+  text-decoration: none;
+  transition: background 250ms ease, color 250ms ease;
+}
+
+.home-explore-button:hover {
+  background: #f5f5f4;
+  color: #09090b;
+}
+
+.home-explore-button span {
+  font-size: 14px;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 900px) {
+  .home-products {
+    padding: 75px 6%;
+  }
+
+  .home-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 15px;
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+  .home-products {
+    padding: 65px 7%;
+  }
+
+  .home-products-heading {
+    display: block;
+    margin-bottom: 27px;
+  }
+
+  .home-products-heading h2 {
+    font-size: 39px;
+  }
+
+  .home-products-description {
+    margin-top: 15px;
+    font-size: 11px;
+  }
+
+  .home-product-grid {
+    gap: 22px 12px;
+  }
+
+  .home-product-info h3 {
+    font-size: 20px;
+  }
+
+  .home-products-footer {
+    margin-top: 32px;
+  }
+
+  .home-explore-button {
+    min-width: 215px;
+    font-size: 7px;
+  }
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-product-image img,
+  .home-explore-button {
+    transition: none;
+  }
+
+  .home-product-skeleton {
+    animation: none;
+  }
+}
+
+/* =====================================
+   PRODUCT CARD NAVIGATION
+===================================== */
+
+.home-product-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.home-product-link:visited {
+  color: inherit;
+}
+
+.home-product-link:focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 5px;
+}
+
+.home-product-link:hover h3 {
+  color: #d4d4d8;
+}
+
+
+/* =====================================
+   PRODUCT DISCOUNT BADGE
+===================================== */
+
+.home-product-image {
+  position: relative;
+}
+
+.home-product-discount {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+
+  padding: 6px 9px;
+
+  background: #e4e4e7;
+  color: #09090b;
+
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+}
+
+
+/* =====================================
+   PRODUCT PRICING
+===================================== */
+
+.home-product-pricing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+
+  margin-top: 6px;
+}
+
+.home-product-pricing .home-product-price {
+  margin: 0;
+}
+
+.home-product-original-price {
+  color: #71717a;
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.home-product-from {
+  color: #a1a1aa;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+
+/* =====================================
+   MOBILE PRODUCT PRICING
+===================================== */
+
+@media (max-width: 600px) {
+
+  .home-product-discount {
+    top: 8px;
+    right: 8px;
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  .home-product-pricing {
+    gap: 5px;
+  }
+
+  .home-product-original-price {
+    font-size: 11px;
+  }
+
+  .home-product-from {
+    font-size: 10px;
+  }
+
+}

@@ -1,7 +1,9 @@
+
 import { Routes, Route } from "react-router-dom";
 
 import AuthLayout from "./layouts/AuthLayout";
 import AdminLayout from "./layouts/AdminLayout";
+import StorefrontLayout from "./layouts/StorefrontLayout";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -24,43 +26,110 @@ import AccountOrders from "./pages/account/AccountOrders";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import Customers from "./pages/admin/Customers";
+import Categories from "./pages/admin/Categories";
+import Products from "./pages/admin/Products";
+
+import ProductListing from "./pages/products/ProductListing";
+import ProductDetails from "./pages/products/ProductDetails";
+
 
 function App() {
   return (
     <Routes>
-      {/* Customer-only routes */}
-      <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/profile/change-password" element={<ChangePassword />} />
 
-        <Route path="/account" element={<AccountLayout />}>
-          <Route index element={<AccountOverview />} />
-          <Route path="profile" element={<AccountProfile />} />
-          <Route path="security" element={<AccountSecurity />} />
-          <Route path="addresses" element={<AccountAddresses />} />
-          <Route path="orders" element={<AccountOrders />} />
+      {/* =====================================
+          CUSTOMER STOREFRONT
+          Shared Navbar across customer pages
+      ===================================== */}
+
+      <Route element={<StorefrontLayout />}>
+
+        {/* Public Pages */}
+
+        <Route path="/" element={<Home />} />
+
+        <Route
+          path="/products"
+          element={<ProductListing />}
+        />
+
+        <Route
+          path="/products/:productId"
+          element={<ProductDetails />}
+        />
+
+
+        {/* Customer-only Pages */}
+
+        <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
+
+          <Route path="/profile" element={<Profile />} />
+
+          <Route
+            path="/profile/change-password"
+            element={<ChangePassword />}
+          />
+
+          <Route path="/account" element={<AccountLayout />}>
+
+            <Route index element={<AccountOverview />} />
+
+            <Route path="profile" element={<AccountProfile />} />
+
+            <Route path="security" element={<AccountSecurity />} />
+
+            <Route path="addresses" element={<AccountAddresses />} />
+
+            <Route path="orders" element={<AccountOrders />} />
+
+          </Route>
+
         </Route>
+
       </Route>
 
-      {/* Admin-only routes */}
+
+      {/* =====================================
+          ADMIN ROUTES
+          Independent Admin Layout
+      ===================================== */}
+
       <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+
         <Route path="/admin" element={<AdminLayout />}>
+
           <Route index element={<AdminDashboard />} />
+
           <Route path="customers" element={<Customers />} />
+
+          <Route path="categories" element={<Categories />} />
+
+          <Route path="products" element={<Products />} />
+
         </Route>
+
       </Route>
 
-      {/* Authentication routes */}
+
+      {/* =====================================
+          AUTHENTICATION ROUTES
+          Independent Auth Layout
+      ===================================== */}
+
       <Route element={<AuthLayout />}>
+
         <Route path="/login" element={<Login />} />
+
         <Route path="/register" element={<Register />} />
+
         <Route path="/verify-otp" element={<VerifyOtp />} />
+
         <Route path="/forgot-password" element={<ForgotPassword />} />
+
         <Route path="/reset-password" element={<ResetPassword />} />
+
       </Route>
 
-      {/* Public route */}
-      <Route path="/" element={<Home />} />
     </Routes>
   );
 }

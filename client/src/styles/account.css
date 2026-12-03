@@ -1305,3 +1305,337 @@
     transform: none;
   }
 }
+
+/* =========================================
+   KIWO.MEN — ACCOUNT LOGOUT
+========================================= */
+
+.account-logout-section {
+  margin-top: 26px;
+  padding-top: 22px;
+
+  border-top: 1px solid #29292f;
+}
+
+
+/* =========================================
+   LOGOUT BUTTON
+========================================= */
+
+.account-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 46px;
+
+  padding: 0 16px;
+  box-sizing: border-box;
+
+  background: transparent;
+  color: #e49b9b;
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.account-logout-button svg {
+  flex-shrink: 0;
+}
+
+.account-logout-button:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(248, 113, 113, 0.22);
+  color: #ffb4b4;
+}
+
+.account-logout-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* =========================================
+   LOGOUT CONFIRMATION DIALOG
+========================================= */
+
+.account-logout-dialog {
+  position: fixed;
+  inset: 0;
+
+  width: calc(100% - 32px);
+  max-width: 440px;
+
+  max-height: calc(100dvh - 32px);
+
+  margin: auto;
+  padding: 0;
+  box-sizing: border-box;
+
+  background: linear-gradient(
+    145deg,
+    #1b1b20,
+    #141417
+  );
+
+  color: #f4f4f5;
+
+  border: 1px solid #42424b;
+  border-radius: 20px;
+
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+
+  overflow-y: auto;
+}
+
+.account-logout-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(5px);
+}
+
+.account-logout-dialog-content {
+  padding: 34px;
+}
+
+
+/* =========================================
+   DIALOG TYPOGRAPHY
+========================================= */
+
+.account-logout-eyebrow {
+  display: block;
+
+  color: #94949e;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 10px;
+  letter-spacing: 2px;
+
+  margin-bottom: 20px;
+}
+
+.account-logout-dialog h2 {
+  margin: 0 0 18px;
+
+  color: #f4f4f5;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  line-height: 1.5;
+}
+
+.account-logout-dialog p {
+  margin: 0;
+
+  color: #a1a1aa;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+
+/* =========================================
+   DIALOG ACTION BUTTONS
+========================================= */
+
+.account-logout-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 28px;
+  padding-top: 24px;
+
+  border-top: 1px solid #303036;
+}
+
+.account-logout-cancel,
+.account-logout-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 46px;
+
+  padding: 12px 16px;
+
+  border-radius: 12px;
+
+  font-family: "Michroma", sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.8px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+
+/* Cancel Button */
+
+.account-logout-cancel {
+  background: #29292f;
+  color: #d4d4d8;
+
+  border: 1px solid #505059;
+}
+
+.account-logout-cancel:hover:not(:disabled) {
+  background: #383840;
+  border-color: #8e8e99;
+  color: #ffffff;
+}
+
+
+/* Confirm Logout Button */
+
+.account-logout-confirm {
+  background: #ededf0;
+  color: #111115;
+
+  border: 1px solid #ededf0;
+}
+
+.account-logout-confirm:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+
+/* Disabled Buttons */
+
+.account-logout-cancel:disabled,
+.account-logout-confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* =========================================
+   LOGOUT ERROR MESSAGE
+========================================= */
+
+.account-logout-dialog .account-logout-error {
+  margin-top: 20px;
+  padding: 12px 14px;
+
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 12px;
+
+  color: #ffb4b4;
+
+  font-size: 12px;
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   KEYBOARD ACCESSIBILITY
+========================================= */
+
+.account-logout-button:focus-visible,
+.account-logout-cancel:focus-visible,
+.account-logout-confirm:focus-visible {
+  outline: 2px solid #c4c4cc;
+  outline-offset: 3px;
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+
+  .account-sidebar {
+    position: static;
+    height: auto;
+    overflow-y: visible;
+  }
+
+  .account-logout-section {
+    display: flex;
+    justify-content: flex-end;
+
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+
+  .account-logout-button {
+    width: auto;
+    min-height: 42px;
+
+    padding: 0 16px;
+
+    background: rgba(248, 113, 113, 0.05);
+    border-color: rgba(248, 113, 113, 0.15);
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .account-logout-dialog {
+    border-radius: 16px;
+  }
+
+  .account-logout-dialog-content {
+    padding: 26px 22px;
+  }
+
+  .account-logout-dialog h2 {
+    font-size: 20px;
+  }
+
+  .account-logout-actions {
+    gap: 10px;
+  }
+
+  .account-logout-cancel,
+  .account-logout-confirm {
+    padding: 12px 10px;
+    font-size: 9px;
+  }
+
+}
+
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .account-logout-button,
+  .account-logout-cancel,
+  .account-logout-confirm {
+    transition: none;
+  }
+
+}
