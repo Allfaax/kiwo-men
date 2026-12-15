@@ -1,6 +1,9 @@
 
 const { z } = require("zod");
 
+const {
+  isValidCurrencyAmount,
+} = require("../utils/pricing.utils");
 
 // ------------------------------------
 // Form Data Helpers
@@ -88,6 +91,10 @@ const priceSchema = formNumber(
   z.number()
     .finite()
     .min(0, "Price cannot be negative")
+    .refine(isValidCurrencyAmount, {
+      message:
+        "Price must be a valid currency amount with at most two decimal places",
+    })
 );
 
 
@@ -242,7 +249,11 @@ const productVariantSchema = z.object({
 
   price: z.number()
     .finite()
-    .min(0, "Variant price cannot be negative"),
+    .min(0, "Variant price cannot be negative")
+    .refine(isValidCurrencyAmount, {
+      message:
+        "Variant price must be a valid currency amount with at most two decimal places",
+    }),
 
   stock: z.number()
     .int("Variant stock must be a whole number")
@@ -406,6 +417,20 @@ const createProductSchema = z.object({
 // ------------------------------------
 
 const updateProductSchema = z.object({
+
+  expectedVersion: formNumber(
+    z.number()
+      .int("Product version must be a whole number")
+      .min(0, "Invalid product version")
+      .refine(Number.isSafeInteger, {
+        message: "Invalid product version",
+      })
+  ).refine(
+    (value) => value !== undefined,
+    {
+      message: "Product version is required",
+    }
+  ),
 
   name: z.string()
     .trim()

@@ -6,6 +6,7 @@ import { getPublicCategories } from "../../services/category.services";
 import { getStorefrontProducts } from "../../services/storefront.services";
 
 import "../../styles/product-listing.css";
+import WishlistButton from "../../components/wishlist/WishlistButton";
 
 function ProductListing() {
 
@@ -1385,7 +1386,19 @@ function ProductListing() {
 
                     </Link>
 
-                  </article>
+
+                    {/* Wishlist Button */}
+
+                    <div className="listing-product-wishlist">
+
+                      <WishlistButton
+                        productId={product._id}
+                      />
+
+                    </div>
+
+
+            </article>
 
                 );
 

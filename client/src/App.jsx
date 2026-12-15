@@ -32,9 +32,14 @@ import Products from "./pages/admin/Products";
 import ProductListing from "./pages/products/ProductListing";
 import ProductDetails from "./pages/products/ProductDetails";
 
+import Cart from "./pages/cart/Cart";
+import Wishlist from "./pages/wishlist/Wishlist";
+
+
 
 function App() {
   return (
+
     <Routes>
 
       {/* =====================================
@@ -63,12 +68,22 @@ function App() {
 
         <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
 
+          <Route path="/cart" element={<Cart />} />
+
+          <Route path="/wishlist" element={<Wishlist />} />
+
+
+          {/* Profile Routes */}
+
           <Route path="/profile" element={<Profile />} />
 
           <Route
             path="/profile/change-password"
             element={<ChangePassword />}
           />
+
+
+          {/* Customer Account Routes */}
 
           <Route path="/account" element={<AccountLayout />}>
 
@@ -131,6 +146,7 @@ function App() {
       </Route>
 
     </Routes>
+
   );
 }
 

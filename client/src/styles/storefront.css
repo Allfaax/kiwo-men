@@ -340,3 +340,329 @@
     background: #111113;
   }
 }
+
+
+/* =====================================
+   NAVBAR SHOPPING ACTIONS
+===================================== */
+
+.storefront-navbar {
+  box-sizing: border-box;
+}
+
+.storefront-nav-actions {
+  gap: 18px;
+  min-width: 0;
+}
+
+.storefront-account-link {
+  white-space: nowrap;
+}
+
+.storefront-account-avatar,
+.storefront-avatar-loading,
+.storefront-menu-toggle {
+  flex-shrink: 0;
+}
+
+
+/* =====================================
+   CART AND WISHLIST ICONS
+===================================== */
+
+.storefront-shopping-link {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  color: #a1a1aa;
+  text-decoration: none;
+
+  transition:
+    color 200ms ease,
+    transform 200ms ease;
+}
+
+.storefront-shopping-link svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.storefront-shopping-link:hover {
+  color: #f5f5f4;
+  transform: translateY(-1px);
+}
+
+.storefront-shopping-link.active {
+  color: #f5f5f4;
+}
+
+
+/* =====================================
+   SHOPPING COUNT BADGES
+===================================== */
+
+.storefront-shopping-count {
+  position: absolute;
+
+  top: 0;
+  right: -5px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 16px;
+  height: 16px;
+
+  box-sizing: border-box;
+
+  padding: 0 4px;
+
+  border: 1px solid #09090b;
+  border-radius: 20px;
+
+  background: #f5f5f4;
+  color: #09090b;
+
+  font-family: Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+
+  pointer-events: none;
+}
+
+
+/* =====================================
+   ACTIVE DESKTOP NAVIGATION
+===================================== */
+
+.storefront-nav-links a.active {
+  color: #f5f5f4;
+}
+
+.storefront-nav-links a.active::after {
+  width: 100%;
+}
+
+
+/* =====================================
+   KEYBOARD ACCESSIBILITY
+===================================== */
+
+.storefront-shopping-link:focus-visible {
+  outline: 2px solid #f5f5f4;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+
+/* =====================================
+   SMALL DESKTOP
+===================================== */
+
+@media (min-width: 901px) and (max-width: 1100px) {
+
+  .storefront-navbar {
+    padding: 0 3%;
+  }
+
+  .storefront-nav-links {
+    gap: 24px;
+  }
+
+  .storefront-nav-actions {
+    gap: 12px;
+  }
+
+}
+
+
+/* =====================================
+   TABLET AND MOBILE NAVIGATION
+===================================== */
+
+@media (max-width: 900px) {
+
+  .storefront-navbar {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 4%;
+  }
+
+  .storefront-nav-actions {
+    gap: 14px;
+  }
+
+  .storefront-menu-toggle {
+    display: flex;
+  }
+
+  .storefront-nav-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 0;
+    padding: 12px 5% 20px;
+
+    background: #09090b;
+    border-bottom: 1px solid #27272a;
+
+    box-sizing: border-box;
+  }
+
+  .storefront-nav-links.menu-open {
+    display: flex;
+  }
+
+  .storefront-nav-links a {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 15px 0;
+
+    font-size: 9px;
+    letter-spacing: 1.5px;
+
+    border-bottom: 1px solid #1c1c20;
+  }
+
+  .storefront-nav-links a::after {
+    display: none;
+  }
+
+  .storefront-nav-links a.active {
+    color: #ffffff;
+    border-left: 2px solid #f5f5f4;
+    padding-left: 12px;
+    background: #111113;
+  }
+
+}
+
+
+/* =====================================
+   MOBILE RESPONSIVENESS
+===================================== */
+
+@media (max-width: 680px) {
+
+  .storefront-nav-actions {
+    gap: 10px;
+  }
+
+  .storefront-shopping-link {
+    width: 30px;
+    height: 34px;
+  }
+
+  .storefront-shopping-link svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .storefront-shopping-count {
+    min-width: 15px;
+    height: 15px;
+
+    top: 0;
+    right: -3px;
+
+    font-size: 8px;
+  }
+
+  .storefront-account-avatar,
+  .storefront-avatar-loading {
+    width: 32px;
+    height: 32px;
+  }
+
+  .storefront-account-link {
+    font-size: 7px;
+    letter-spacing: 0.8px;
+  }
+
+}
+
+
+/* =====================================
+   SMALL MOBILE DEVICES
+===================================== */
+
+@media (max-width: 380px) {
+
+  .storefront-navbar {
+    padding: 0 3%;
+  }
+
+  .storefront-brand {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .storefront-brand span {
+    margin: 0 1px;
+  }
+
+  .storefront-nav-actions {
+    gap: 8px;
+  }
+
+  .storefront-shopping-link {
+    width: 28px;
+  }
+
+  .storefront-shopping-link svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .storefront-account-avatar,
+  .storefront-avatar-loading {
+    width: 30px;
+    height: 30px;
+  }
+
+  .storefront-menu-toggle {
+    width: 28px;
+    padding: 5px 3px;
+  }
+
+}
+
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .storefront-shopping-link,
+  .storefront-account-avatar,
+  .storefront-nav-links a,
+  .storefront-nav-links a::after,
+  .storefront-menu-toggle span {
+    transition: none;
+  }
+
+  .storefront-shopping-link:hover,
+  .storefront-account-avatar:hover {
+    transform: none;
+  }
+
+}

@@ -219,6 +219,11 @@ function ProductForm({
   submitting = false,
 }) {
 
+  // Preserve the product version when the editor opens.
+
+  const [expectedVersion] = useState(
+    product?.__v ?? null
+  );
 
   // ------------------------------------
   // Basic Product State
@@ -412,6 +417,24 @@ function ProductForm({
 
     setValidationError("");
 
+    // Ensure an existing product has a valid version.
+
+    if (
+      product &&
+      (
+        !Number.isSafeInteger(expectedVersion) ||
+        expectedVersion < 0
+      )
+    ) {
+
+      setValidationError(
+        "Product version is unavailable. Refresh the product and try again."
+      );
+
+      return;
+
+   }
+
 
     // Validate basic information.
 
@@ -592,9 +615,14 @@ function ProductForm({
       images,
 
 
-      // Include removal IDs only during editing.
+  // Include update-specific fields only during editing.
 
-      ...(product ? { removeImages } : {}),
+  ...(product
+    ? {
+        removeImages,
+        expectedVersion,
+      }
+    : {}),
 
     };
 

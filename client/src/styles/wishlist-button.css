@@ -1,0 +1,163 @@
+
+/* =====================================
+   WISHLIST BUTTON WRAPPER
+===================================== */
+
+.wishlist-toggle-wrapper {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+
+/* =====================================
+   WISHLIST BUTTON
+===================================== */
+
+.wishlist-toggle-button {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  background: #111;
+  color: #eee;
+  border: 1px solid #444;
+  border-radius: 50%;
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.wishlist-toggle-button:not(:disabled):hover {
+  background: #222;
+  border-color: #888;
+  transform: scale(1.05);
+}
+
+.wishlist-toggle-button:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+
+/* =====================================
+   ACTIVE STATE
+===================================== */
+
+.wishlist-toggle-button.wishlist-toggle-active {
+  color: #ef4444;
+  border-color: #743535;
+}
+
+.wishlist-toggle-button.wishlist-toggle-active:not(:disabled):hover {
+  background: #261414;
+  border-color: #ef4444;
+}
+
+
+/* =====================================
+   DISABLED STATE
+===================================== */
+
+.wishlist-toggle-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* =====================================
+   LOADING SPINNER
+===================================== */
+
+.wishlist-toggle-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #444;
+  border-top-color: #eee;
+  border-radius: 50%;
+  animation: wishlist-toggle-spin 0.7s linear infinite;
+}
+
+@keyframes wishlist-toggle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* =====================================
+   ERROR MESSAGE
+===================================== */
+
+.wishlist-toggle-error {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: 200px;
+  background: #201414;
+  color: #dfa1a1;
+  border: 1px solid #543030;
+  border-radius: 4px;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+
+/* =====================================
+   KEYBOARD ACCESSIBILITY
+===================================== */
+
+.wishlist-toggle-button:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 3px;
+}
+
+
+/* =====================================
+   MOBILE RESPONSIVENESS
+===================================== */
+
+@media (max-width: 600px) {
+
+  .wishlist-toggle-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .wishlist-toggle-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+}
+
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .wishlist-toggle-button {
+    transition: none;
+  }
+
+  .wishlist-toggle-button:not(:disabled):hover,
+  .wishlist-toggle-button:not(:disabled):active {
+    transform: none;
+  }
+
+  .wishlist-toggle-spinner {
+    animation: none;
+  }
+
+}

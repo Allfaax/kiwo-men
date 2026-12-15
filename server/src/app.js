@@ -7,20 +7,29 @@ const userRoutes = require("./routes/user.routes");
 const adminRoutes = require("./routes/admin.routes");
 const productRoutes = require("./routes/product.routes");
 const categoryRoutes = require("./routes/category.routes");
+const cartRoutes = require("./routes/cart.routes");
+const wishlistRoutes = require("./routes/wishlist.routes");
+
 const errorHandler = require("./middlewares/error.middleware");
 const sessionMiddleware = require("./config/session");
 
 
 const app = express();
 
+
 app.use(cors({
-  origin : "http://localhost:5173",
-  credentials : true,
+  origin: "http://localhost:5173",
+  credentials: true,
 }));
 
 app.use(express.json());
 
 app.use(sessionMiddleware);
+
+
+// ------------------------------------
+// Health Check
+// ------------------------------------
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -28,14 +37,27 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+
+// ------------------------------------
+// API Routes
+// ------------------------------------
+
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/admin", adminRoutes);
 
-
 app.use("/api/products", productRoutes);
-app.use("/api/categories", categoryRoutes); 
+app.use("/api/categories", categoryRoutes);
+
+app.use("/api/cart", cartRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+
+
+// ------------------------------------
+// Global Error Handler
+// ------------------------------------
 
 app.use(errorHandler);
+
 
 module.exports = app;

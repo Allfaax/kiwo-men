@@ -1,6 +1,10 @@
 
 const mongoose = require("mongoose");
 
+const {
+  isValidCurrencyAmount,
+} = require("../utils/pricing.utils");
+
 
 // ------------------------------------
 // Product Image Schema
@@ -106,6 +110,11 @@ const productVariantSchema = new mongoose.Schema({
     type: Number,
     required: true,
     min: [0, "Price cannot be negative"],
+
+    validate: {
+      validator: isValidCurrencyAmount,
+      message: "Price must be a valid currency amount with at most two decimal places",
+    },
   },
 
   stock: {
@@ -208,6 +217,11 @@ const productSchema = new mongoose.Schema(
       required: function () {
         return !this.hasVariants;
       },
+
+      validate: {
+        validator: isValidCurrencyAmount,
+        message: "Price must be a valid currency amount with at most two decimal places",
+      },
     },
 
     stock: {
@@ -280,6 +294,7 @@ const productSchema = new mongoose.Schema(
 
   {
     timestamps: true,
+    optimisticConcurrency: true,
   }
 );
 

@@ -1,7 +1,17 @@
 
-import { useState } from "react";
+import { useState, useRef } from "react";
+
+import {
+  Link,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
 
 import ProductVariantSelector from "./ProductVariantSelector";
+import WishlistButton from "../wishlist/WishlistButton";
 
 
 // ------------------------------------
@@ -28,6 +38,32 @@ function formatPrice(price) {
 
 function ProductInformation({ product }) {
 
+  const navigate = useNavigate();
+
+  const location = useLocation();
+
+
+  // ------------------------------------
+  // Contexts
+  // ------------------------------------
+
+  const {
+    user,
+    loading: authLoading,
+    loggingOut,
+  } = useAuth();
+
+
+  const {
+    addToCart,
+    updating: cartUpdating,
+  } = useCart();
+
+
+  // ------------------------------------
+  // Product Data
+  // ------------------------------------
+
   const options = product.options || [];
 
   const variants = product.variants || [];
@@ -42,10 +78,23 @@ function ProductInformation({ product }) {
   const [selectedOptions, setSelectedOptions] =
     useState({});
 
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] =
+    useState(1);
 
   const [actionMessage, setActionMessage] =
     useState("");
+
+  const [actionError, setActionError] =
+    useState("");
+
+  const [addingToCart, setAddingToCart] =
+    useState(false);
+
+  const submittingRef = useRef(false);
+
+
+  const isProcessing =
+    addingToCart || cartUpdating;
 
 
   // ------------------------------------
@@ -192,9 +241,33 @@ function ProductInformation({ product }) {
       !hasVariants ||
       (
         allOptionsSelected &&
-        Boolean(selectedVariant)
+        Boolean(selectedVariant?._id)
       )
     );
+
+
+  const purchaseDisabled =
+
+    !canPurchase ||
+
+    authLoading ||
+
+    loggingOut ||
+
+    isProcessing;
+
+
+  // ------------------------------------
+  // Clear Action Messages
+  // ------------------------------------
+
+  const clearActionMessages = () => {
+
+    setActionMessage("");
+
+    setActionError("");
+
+  };
 
 
   // ------------------------------------
@@ -202,6 +275,10 @@ function ProductInformation({ product }) {
   // ------------------------------------
 
   const handleOptionSelect = (name, value) => {
+
+    if (isProcessing || submittingRef.current) {
+      return;
+    }
 
     setSelectedOptions((previous) => ({
 
@@ -213,7 +290,7 @@ function ProductInformation({ product }) {
 
     setQuantity(1);
 
-    setActionMessage("");
+    clearActionMessages();
 
   };
 
@@ -224,11 +301,15 @@ function ProductInformation({ product }) {
 
   const clearSelection = () => {
 
+    if (isProcessing || submittingRef.current) {
+      return;
+    }
+
     setSelectedOptions({});
 
     setQuantity(1);
 
-    setActionMessage("");
+    clearActionMessages();
 
   };
 
@@ -239,37 +320,187 @@ function ProductInformation({ product }) {
 
   const decreaseQuantity = () => {
 
+    if (purchaseDisabled) return;
+
     setQuantity((previous) =>
       Math.max(1, previous - 1)
     );
 
-    setActionMessage("");
+    clearActionMessages();
 
   };
 
 
   const increaseQuantity = () => {
 
+    if (purchaseDisabled) return;
+
     setQuantity((previous) =>
       Math.min(10, previous + 1)
     );
 
-    setActionMessage("");
+    clearActionMessages();
 
   };
 
 
   // ------------------------------------
-  // Add to Cart Placeholder
+  // Redirect To Login
   // ------------------------------------
 
-  const handleAddToCart = () => {
+  const redirectToLogin = () => {
 
-    if (!canPurchase) return;
+    navigate("/login", {
 
-    setActionMessage(
-      "Cart functionality will be available soon."
-    );
+      state: {
+
+        from: location.pathname + location.search,
+
+      },
+
+    });
+
+  };
+
+
+  // ------------------------------------
+  // Add To Cart
+  // ------------------------------------
+
+  const handleAddToCart = async () => {
+
+    if (
+      purchaseDisabled ||
+      submittingRef.current
+    ) {
+      return;
+    }
+
+
+    clearActionMessages();
+
+
+    // Authentication Check
+
+    if (!user) {
+
+      redirectToLogin();
+
+      return;
+
+    }
+
+
+    // Customer Authorization
+
+    if (user.role !== "customer") {
+
+      setActionError(
+        "Only customers can add products to the cart."
+      );
+
+      return;
+
+    }
+
+
+    // Validate Variant Selection
+
+    if (
+      hasVariants &&
+      !selectedVariant?._id
+    ) {
+
+      setActionError(
+        "Please select a valid product combination."
+      );
+
+      return;
+
+    }
+
+
+    // Validate Quantity
+
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 10
+    ) {
+
+      setActionError(
+        "Quantity must be between 1 and 10."
+      );
+
+      return;
+
+    }
+
+
+    submittingRef.current = true;
+
+    setAddingToCart(true);
+
+
+    try {
+
+      const result = await addToCart({
+
+        productId: product._id,
+
+        variantId: hasVariants
+          ? selectedVariant._id
+          : null,
+
+        quantity,
+
+      });
+
+
+      if (result) {
+
+        setActionMessage(
+          "Product successfully added to your cart."
+        );
+
+      }
+
+    } catch (err) {
+
+      if (err.statusCode === 401) {
+
+        redirectToLogin();
+
+        return;
+
+      }
+
+
+      setActionError(
+        err.message ||
+        "Unable to add product to your cart."
+      );
+
+    } finally {
+
+      submittingRef.current = false;
+
+      setAddingToCart(false);
+
+    }
+
+  };
+
+
+  // ------------------------------------
+  // Handle Wishlist Error
+  // ------------------------------------
+
+  const handleWishlistError = (message) => {
+
+    setActionMessage("");
+
+    setActionError(message);
 
   };
 
@@ -311,7 +542,15 @@ function ProductInformation({ product }) {
 
   let purchaseButtonText = "ADD TO CART";
 
-  if (isUnavailable) {
+  if (addingToCart) {
+
+    purchaseButtonText = "ADDING TO CART...";
+
+  } else if (cartUpdating) {
+
+    purchaseButtonText = "UPDATING CART...";
+
+  } else if (isUnavailable) {
 
     purchaseButtonText = "OUT OF STOCK";
 
@@ -319,7 +558,7 @@ function ProductInformation({ product }) {
 
     purchaseButtonText = "SELECT OPTIONS";
 
-  } else if (!hasValidPrice) {
+  } else if (!canPurchase) {
 
     purchaseButtonText = "CURRENTLY UNAVAILABLE";
 
@@ -486,6 +725,7 @@ function ProductInformation({ product }) {
                 type="button"
                 className="details-clear-selection"
                 onClick={clearSelection}
+                disabled={isProcessing}
               >
 
                 CLEAR
@@ -497,17 +737,29 @@ function ProductInformation({ product }) {
           </div>
 
 
-          <ProductVariantSelector
+          <fieldset
+            disabled={isProcessing}
+            style={{
+              border: 0,
+              padding: 0,
+              margin: 0,
+              minWidth: 0,
+            }}
+          >
 
-            options={options}
+            <ProductVariantSelector
 
-            variants={variants}
+              options={options}
 
-            selectedOptions={selectedOptions}
+              variants={variants}
 
-            onSelect={handleOptionSelect}
+              selectedOptions={selectedOptions}
 
-          />
+              onSelect={handleOptionSelect}
+
+            />
+
+          </fieldset>
 
 
           {selectedVariantOutOfStock && (
@@ -545,7 +797,9 @@ function ProductInformation({ product }) {
           <button
             type="button"
             onClick={decreaseQuantity}
-            disabled={!canPurchase || quantity <= 1}
+            disabled={
+              purchaseDisabled || quantity <= 1
+            }
             aria-label="Decrease quantity"
           >
 
@@ -564,7 +818,9 @@ function ProductInformation({ product }) {
           <button
             type="button"
             onClick={increaseQuantity}
-            disabled={!canPurchase || quantity >= 10}
+            disabled={
+              purchaseDisabled || quantity >= 10
+            }
             aria-label="Increase quantity"
           >
 
@@ -581,26 +837,73 @@ function ProductInformation({ product }) {
 
       <div className="details-purchase-actions">
 
-        <button
-          type="button"
-          className="details-add-to-cart"
-          onClick={handleAddToCart}
-          disabled={!canPurchase}
-        >
+        <div className="details-purchase-button-row">
 
-          {purchaseButtonText}
+          {/* Add To Cart Button */}
 
-        </button>
+          <button
+            type="button"
+            className="details-add-to-cart"
+            onClick={handleAddToCart}
+            disabled={purchaseDisabled}
+            aria-busy={addingToCart}
+          >
 
+            {purchaseButtonText}
+
+          </button>
+
+
+          {/* Wishlist Button */}
+
+          <WishlistButton
+
+            productId={product._id}
+
+            disabled={isProcessing}
+
+            onError={handleWishlistError}
+
+          />
+
+        </div>
+
+
+        {/* Success Message */}
 
         {actionMessage && (
 
-          <p
-            className="details-action-message"
+          <div
+            className="details-cart-success"
             role="status"
           >
 
-            {actionMessage}
+            <p>{actionMessage}</p>
+
+            <Link
+              to="/cart"
+              className="details-view-cart-link"
+            >
+
+              VIEW CART →
+
+            </Link>
+
+          </div>
+
+        )}
+
+
+        {/* Error Message */}
+
+        {actionError && (
+
+          <p
+            className="details-cart-error"
+            role="alert"
+          >
+
+            {actionError}
 
           </p>
 
@@ -613,5 +916,6 @@ function ProductInformation({ product }) {
   );
 
 }
+
 
 export default ProductInformation;

@@ -189,12 +189,16 @@ export async function updateProduct(
   productData
 ) {
 
-  // Create multipart form data.
-
   const formData = buildProductFormData(productData);
 
 
-  // Send updated information to backend.
+  // Include the original product version.
+
+  formData.set(
+    "expectedVersion",
+    String(productData.expectedVersion)
+  );
+
 
   const response = await fetch(
     `${API_URL}/products/${productId}`,
@@ -211,14 +215,19 @@ export async function updateProduct(
 
   if (!response.ok) {
 
-    throw new Error(
+    const error = new Error(
       result.message || "Failed to update product"
     );
+
+    error.statusCode = response.status;
+
+    throw error;
 
   }
 
 
   return result;
+
 }
 
 

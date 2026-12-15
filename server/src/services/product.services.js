@@ -214,6 +214,21 @@ const updateProduct = async (
     throw error;
   }
 
+// ------------------------------------
+// Prevent Stale Product Updates
+// ------------------------------------
+
+if (productData.expectedVersion !== product.__v) {
+
+  const error = new Error(
+    "Product has changed since you opened the editor. Refresh the product and try again."
+  );
+
+  error.statusCode = 409;
+
+  throw error;
+
+}
 
   // 3. Validate category if a new category is supplied
 
@@ -236,9 +251,55 @@ const updateProduct = async (
 
   // 4. Update basic product information
 
+if (productData.variants !== undefined) {
+
+  const normalize = (value) =>
+    String(value).trim().toLowerCase();
+
+  const getVariantKey = (attributes) => {
+
+    return JSON.stringify(
+      attributes
+        .map((attribute) => ({
+          name: normalize(attribute.name),
+          value: normalize(attribute.value),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    );
+
+  };
+
+  const existingVariants = new Map();
+
+  product.variants.forEach((variant) => {
+
+    const key = getVariantKey(variant.attributes);
+
+    existingVariants.set(key, variant._id);
+
+  });
+
+  product.variants = productData.variants.map((variant) => {
+
+    const key = getVariantKey(variant.attributes);
+
+    return {
+      _id: existingVariants.get(key) ||
+        new mongoose.Types.ObjectId(),
+
+      attributes: variant.attributes,
+      price: variant.price,
+      stock: variant.stock,
+    };
+
+  });
+
+}
+
   if (productData.name !== undefined) {
     product.name = productData.name;
   }
+
 
   if (productData.description !== undefined) {
     product.description = productData.description;
@@ -410,9 +471,7 @@ const updateProduct = async (
       product.options = productData.options;
     }
 
-    if (productData.variants !== undefined) {
-      product.variants = productData.variants;
-    }
+
 
   }
 
@@ -488,28 +547,44 @@ const updateProduct = async (
   // Save Updated Product
   // ------------------------------------
 
-  try {
+try {
 
-    product.images = [
-      ...retainedImages,
-      ...uploadedImages,
-    ];
+  product.images = [
+    ...retainedImages,
+    ...uploadedImages,
+  ];
 
-    await product.save();
+  await product.save();
 
-  } catch (error) {
+} catch (error) {
 
-    // If MongoDB update fails,
-    // delete newly uploaded Cloudinary images.
+  // Remove newly uploaded images if
+  // the database update fails.
 
-    await Promise.allSettled(
-      uploadedImages.map((image) =>
-        deleteProductImage(image.publicId)
-      )
+  await Promise.allSettled(
+    uploadedImages.map((image) =>
+      deleteProductImage(image.publicId)
+    )
+  );
+
+
+  // Handle concurrent product modifications.
+
+  if (error instanceof mongoose.Error.VersionError) {
+
+    const conflictError = new Error(
+      "Product was modified by another operation. Refresh the product and try again."
     );
 
-    throw error;
+    conflictError.statusCode = 409;
+
+    throw conflictError;
+
   }
+
+  throw error;
+
+}
 
 
   // ------------------------------------
@@ -740,18 +815,51 @@ const getCustomerProducts = async ({
     },
 
 
-    // 6. Calculate availability and original price.
+// ------------------------------------
+// 6. Calculate Availability and Original Price
+// ------------------------------------
 
-    {
-      $addFields: {
+{
+  $addFields: {
 
-        isInStock: {
+    isInStock: {
+
+      $cond: [
+
+        {
+          $eq: ["$hasVariants", true],
+        },
+
+        {
+          $gt: [
+            { $size: "$_availableVariants" },
+            0,
+          ],
+        },
+
+        {
+          $gt: [
+            { $ifNull: ["$stock", 0] },
+            0,
+          ],
+        },
+
+      ],
+
+    },
+
+
+    originalListingPrice: {
+
+      $cond: [
+
+        {
+          $eq: ["$hasVariants", true],
+        },
+
+        {
 
           $cond: [
-
-            {
-              $eq: ["$hasVariants", true],
-            },
 
             {
               $gt: [
@@ -761,114 +869,90 @@ const getCustomerProducts = async ({
             },
 
             {
-              $gt: [
-                { $ifNull: ["$stock", 0] },
-                0,
-              ],
+              $min: "$_availableVariants.price",
+            },
+
+            {
+              $min: "$variants.price",
             },
 
           ],
 
         },
 
+        "$price",
 
-        // Calculate the original listing price.
+      ],
 
-        originalListingPrice: {
-
-          $cond: [
-
-            {
-              $eq: ["$hasVariants", true],
-            },
-
-            {
-
-              $cond: [
-
-                {
-                  $gt: [
-                    { $size: "$_availableVariants" },
-                    0,
-                  ],
-                },
-
-
-                // Lowest available variant price.
-
-                {
-                  $min: "$_availableVariants.price",
-                },
-
-
-                // Lowest configured variant price
-                // when all variants are unavailable.
-
-                {
-                  $min: "$variants.price",
-                },
-
-              ],
-
-            },
-
-
-            // Simple product original price.
-
-            "$price",
-
-          ],
-
-        },
-
-      },
     },
 
+  },
+},
 
-    // ------------------------------------
-    // 7. Calculate Discounted Listing Price
-    // ------------------------------------
 
-    {
-      $addFields: {
+// ------------------------------------
+// 7. Calculate Discounted Listing Price
+// ------------------------------------
 
-        listingPrice: {
+{
+  $addFields: {
 
-          $round: [
+    listingPrice: {
 
-            {
-              $multiply: [
+      $toDouble: {
 
-                "$originalListingPrice",
+        $divide: [
+
+          {
+            $floor: {
+
+              $add: [
 
                 {
-                  $subtract: [
-
-                    1,
+                  $multiply: [
 
                     {
-                      $divide: [
-                        "$discountPercentage",
+                      $toDecimal: "$originalListingPrice",
+                    },
+
+                    {
+                      $subtract: [
+
                         100,
+
+                        {
+                          $toDecimal: "$discountPercentage",
+                        },
+
                       ],
                     },
 
                   ],
                 },
 
+                {
+                  $toDecimal: "0.5",
+                },
+
               ],
+
             },
 
-            2,
+          },
 
-          ],
+          100,
 
-        },
+        ],
 
       },
+
     },
 
-  ];
+  },
+},
+
+];
+
 
 
   // 8. Apply discounted price filtering.

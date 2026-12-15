@@ -1,71 +1,286 @@
 
-import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useState, useRef } from "react";
+
+import {
+  Link,
+  useOutletContext,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+
 import { useAuth } from "../../context/AuthContext";
-import { loginCustomer , getCurrentUser} from "../../services/auth.services";
 
-function Login() {
-  const { switchPage } = useOutletContext();
-  const navigate = useNavigate();
-  const { setUser } = useAuth();
+import {
+  loginCustomer,
+  getCurrentUser,
+} from "../../services/auth.services";
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
+// ------------------------------------
+// Validate Login Return Destination
+// ------------------------------------
 
-  const [showPassword, setShowPassword] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+// ------------------------------------
+// Validate Login Return Destination
+// ------------------------------------
 
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
+// ------------------------------------
+// Validate Login Return Destination
+// ------------------------------------
 
-  setError("");
-  setLoading(true);
+
+// ------------------------------------
+// Validate Login Return Destination
+// ------------------------------------
+
+function getSafeReturnPath(from) {
+
+  if (
+    typeof from !== "string" ||
+    !from.startsWith("/") ||
+    from.startsWith("//") ||
+    /[\\\u0000-\u001f\u007f]/.test(from)
+  ) {
+    return "/";
+  }
 
   try {
-    await loginCustomer(form);
 
-    const result = await getCurrentUser();
+    const destination = new URL(
+      from,
+      window.location.origin
+    );
 
-    console.log("GET ME RESPONSE:", result);
-
-    if (!result?.data) {
-      throw new Error("Unable to retrieve your account");
+    if (
+      destination.origin !== window.location.origin
+    ) {
+      return "/";
     }
 
-    setUser(result.data);
+    const allowedPaths = [
+      "/",
+      "/products",
+      "/cart",
+      "/wishlist",
+      "/profile",
+      "/profile/change-password",
+      "/account",
+      "/account/profile",
+      "/account/security",
+      "/account/addresses",
+      "/account/orders",
+    ];
 
-    if (result.data.role === "admin") {
-      navigate("/admin", { replace: true });
-    } else {
-      navigate("/", { replace: true });
+    const isProductDetails =
+      /^\/products\/[a-fA-F0-9]{24}$/.test(
+        destination.pathname
+      );
+
+    if (
+      !allowedPaths.includes(destination.pathname) &&
+      !isProductDetails
+    ) {
+      return "/";
     }
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setLoading(false);
+
+    return (
+      destination.pathname +
+      destination.search +
+      destination.hash
+    );
+
+  } catch {
+
+    return "/";
+
   }
-};
+
+}
+
+
+
+
+
+// ------------------------------------
+// Login Component
+// ------------------------------------
+
+function Login() {
+
+  const { switchPage } = useOutletContext();
+
+  const navigate = useNavigate();
+
+  const location = useLocation();
+
+  const { setUser } = useAuth();
+
+
+  // ------------------------------------
+  // State
+  // ------------------------------------
+
+  const [loading, setLoading] = useState(false);
+
+  const [error, setError] = useState("");
+
+  const [showPassword, setShowPassword] =
+    useState(false);
+
+  const submittingRef = useRef(false);
+
+
+  const [form, setForm] = useState({
+
+    email: "",
+
+    password: "",
+
+  });
+
+
+  // ------------------------------------
+  // Handle Input Change
+  // ------------------------------------
+
+  const handleChange = (e) => {
+
+    const { name, value } = e.target;
+
+    setForm((previous) => ({
+
+      ...previous,
+
+      [name]: value,
+
+    }));
+
+  };
+
+
+  // ------------------------------------
+  // Handle Login Submission
+  // ------------------------------------
+
+  const handleSubmit = async (e) => {
+
+    e.preventDefault();
+
+
+    if (submittingRef.current) {
+      return;
+    }
+
+
+    submittingRef.current = true;
+
+    setError("");
+
+    setLoading(true);
+
+
+    try {
+
+      // Create authenticated session
+
+      await loginCustomer(form);
+
+
+      // Retrieve authenticated user
+
+      const result = await getCurrentUser();
+
+
+      if (!result?.data) {
+
+        throw new Error(
+          "Unable to retrieve your account"
+        );
+
+      }
+
+
+      const authenticatedUser = result.data;
+
+
+      // Update Auth Context
+
+      setUser(authenticatedUser);
+
+
+      // Admin Redirect
+
+      if (authenticatedUser.role === "admin") {
+
+        navigate("/admin", {
+
+          replace: true,
+
+        });
+
+        return;
+
+      }
+
+
+      // Customer Redirect
+
+      const returnPath = getSafeReturnPath(
+        location.state?.from
+      );
+
+
+      navigate(returnPath, {
+
+        replace: true,
+
+      });
+
+
+    } catch (err) {
+
+      setError(
+        err.message || "Unable to sign in"
+      );
+
+    } finally {
+
+      submittingRef.current = false;
+
+      setLoading(false);
+
+    }
+
+  };
+
+
+  // ------------------------------------
+  // Render
+  // ------------------------------------
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+
+    <form
+      className="auth-form"
+      onSubmit={handleSubmit}
+      aria-busy={loading}
+    >
+
       <h1>WELCOME BACK</h1>
+
       <p>Sign in to your kiwo.men account.</p>
 
-      <label htmlFor="login-email">EMAIL ADDRESS</label>
+
+      {/* Email Address */}
+
+      <label htmlFor="login-email">
+
+        EMAIL ADDRESS
+
+      </label>
+
       <input
         id="login-email"
         type="email"
@@ -73,11 +288,22 @@ const handleSubmit = async (e) => {
         placeholder="name@example.com"
         value={form.email}
         onChange={handleChange}
+        autoComplete="email"
+        disabled={loading}
         required
       />
 
-      <label htmlFor="login-password">PASSWORD</label>
+
+      {/* Password */}
+
+      <label htmlFor="login-password">
+
+        PASSWORD
+
+      </label>
+
       <div className="password-field">
+
         <input
           id="login-password"
           type={showPassword ? "text" : "password"}
@@ -85,48 +311,95 @@ const handleSubmit = async (e) => {
           placeholder="Enter password"
           value={form.password}
           onChange={handleChange}
+          autoComplete="current-password"
+          disabled={loading}
           required
         />
+
         <button
           type="button"
-          onClick={() => setShowPassword((prev) => !prev)}
+          disabled={loading}
+          onClick={() =>
+            setShowPassword((previous) => !previous)
+          }
         >
+
           {showPassword ? "HIDE" : "SHOW"}
+
         </button>
+
       </div>
 
-      <Link to="/forgot-password" className="forgot-link">
+
+      {/* Forgot Password */}
+
+      <Link
+        to="/forgot-password"
+        className="forgot-link"
+      >
+
         Forgot password?
+
       </Link>
 
+
+      {/* Error Message */}
+
       {error && (
-        <p role="alert" className="auth-error">
+
+        <p
+          role="alert"
+          className="auth-error"
+        >
+
           {error}
+
         </p>
+
       )}
+
+
+      {/* Submit Button */}
 
       <button
         type="submit"
         className="auth-submit"
         disabled={loading}
       >
+
         {loading ? "SIGNING IN..." : "SIGN IN →"}
+
       </button>
 
+
+      {/* Registration */}
+
       <p className="auth-switch">
+
         New to kiwo.men?{" "}
+
         <Link
           to="/register"
           onClick={(e) => {
+
             e.preventDefault();
+
             switchPage("/register");
+
           }}
         >
+
           Create an account
+
         </Link>
+
       </p>
+
     </form>
+
   );
+
 }
+
 
 export default Login;
