@@ -88,6 +88,11 @@ const startServer = async () => {
     // Connect MongoDB.
 
     await connectDB();
+    await Promise.all(["order","coupon","payment"].map(name => require("./models/"+name+".model").init()));
+    const { sweep } = require("./services/payment.service");
+    const recover = () => sweep().catch(() => console.warn("Checkout recovery deferred"));
+    setInterval(recover, 60000).unref();
+    recover();
 
     if (isShuttingDown) {
       return;

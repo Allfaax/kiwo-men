@@ -224,6 +224,7 @@ const productSchema = new mongoose.Schema(
       },
     },
 
+    checkoutHolds: { type: Number, default: 0 },
     stock: {
       type: Number,
       min: [0, "Stock cannot be negative"],

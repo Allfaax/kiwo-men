@@ -1,0 +1,141 @@
+const { createHash } = require("node:crypto");
+const Decimal = require("decimal.js");
+const Cart = require("../models/cart.model");
+const { formatCart } = require("./cart.services");
+const { shipping, fail } = require("../config/checkout");
+const coupons = require("./coupon.service");
+
+async function preview(user, code, session = null) {
+  const cart = await Cart.findOne({ user }).session(session).lean();
+  if (!cart?.items.length) fail("Your cart is empty.");
+  const { items, subtotal, totalDiscount, cartTotal, canCheckout } =
+    await formatCart(cart, session);
+  if (!canCheckout) fail(items.find((i) => !i.isValid).message);
+  const { couponId, couponDiscount } = await coupons.discount(
+    code,
+    cartTotal,
+    session,
+  );
+  const net = new Decimal(cartTotal).minus(couponDiscount);
+  const charges = shipping(net.toNumber());
+  const summary = {
+    items,
+    subtotal,
+    totalDiscount,
+    code,
+    couponId,
+    couponDiscount,
+    shipping: charges,
+    total: net.plus(charges).toNumber(),
+  };
+  // Bind the customer's displayed prices to this cart revision.
+  const quote = createHash("sha256")
+    .update(JSON.stringify([cart.__v, summary]))
+    .digest("hex");
+  return { ...summary, quote };
+}
+exports.preview = preview;
+
+const mongoose = require("mongoose");
+const Product = require("../models/product.model");
+const User = require("../models/user.model");
+const Order = require("../models/order.model");
+const Payment = require("../models/payment.model");
+const { holdMs } = require("../config/checkout");
+const { rupeesToPaise } = require("../utils/pricing.utils");
+
+exports.pending = (user) => Order.findOne({ user, status: "pending" });
+exports.owned = async (user, _id) =>
+  (await Order.findOne({ user, _id, key: { $type: "string" } })) ||
+  fail("Order not found.", 404);
+
+// A hold reduces sellable stock once. Capture removes only the hold marker.
+async function inventory(items, action, session) {
+  for (const { productId, variantId, quantity } of items) {
+    const deduct = action === "hold" || action === "sell";
+    const filter = { _id: productId, hasVariants: Boolean(variantId) };
+    if (deduct) Object.assign(filter, { isDeleted: false, isPublished: true });
+    const match = variantId ? { _id: variantId } : filter;
+    if (deduct) match.stock = { $gte: quantity };
+    else filter.checkoutHolds = { $gt: 0 };
+    if (variantId) filter.variants = { $elemMatch: match };
+    const inc = { __v: 1 };
+    if (action !== "sell") inc.checkoutHolds = deduct ? 1 : -1;
+    if (action !== "capture")
+      inc[variantId ? "variants.$.stock" : "stock"] = deduct
+        ? -quantity
+        : quantity;
+    const result = await Product.updateOne(filter, { $inc: inc }, { session });
+    if (!result.modifiedCount) fail("Stock changed. Refresh your cart.");
+  }
+}
+exports.inventory = inventory;
+
+async function clearItems(order, session) {
+  const cart = await Cart.findOne({ user: order.user }).session(session);
+  if (!cart) return;
+  for (const item of order.items) {
+    const line = cart.items.id(item._id);
+    if (!line) continue;
+    if (line.quantity > item.quantity) line.quantity -= item.quantity;
+    else cart.items.pull(item._id);
+  }
+  await cart.save({ session });
+}
+exports.clearItems = clearItems;
+
+exports.place = async (user, input) => {
+  const { key, method, addressId, code, quote } = input;
+  const online = method === "ONLINE";
+  function replay(order) {
+    if (
+      order.method !== method ||
+      order.quote !== quote ||
+      String(order.address._id) !== addressId ||
+      order.code !== code
+    )
+      fail("This checkout reference was already used.");
+    return order;
+  }
+  try {
+    return await mongoose.connection.transaction(async (session) => {
+      const prior = await Order.findOne({ user, key }).session(session);
+      if (prior) return replay(prior);
+      if (await Order.exists({ user, status: "pending" }).session(session))
+        fail("An online order is pending. Refresh checkout to resume payment.");
+      if (online) require("../config/razorpay").client();
+      const customer = await User.findById(user)
+        .select("addresses")
+        .session(session);
+      const address = customer?.addresses.id(addressId);
+      if (!address || address.country !== "India")
+        fail("Select your own Indian delivery address.", 400);
+      const summary = await preview(user, code, session);
+      if (summary.quote !== quote)
+        fail("Your cart or pricing changed. Refresh checkout before ordering.");
+      const amount = rupeesToPaise(summary.total);
+      if (summary.couponId) await coupons.reserve(summary.couponId, session);
+      await inventory(summary.items, online ? "hold" : "sell", session);
+      const order = new Order({
+        ...summary,
+        user,
+        key,
+        method,
+        address: address.toObject(),
+        status: online ? "pending" : "confirmed",
+        expiresAt: online ? new Date(Date.now() + holdMs) : undefined,
+      });
+      await order.save({ session });
+      if (online)
+        await new Payment({ order: order._id, amount }).save({ session });
+      else await clearItems(order, session);
+      return order;
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      const existing = await Order.findOne({ user, key });
+      if (existing) return replay(existing);
+    }
+    throw error;
+  }
+};

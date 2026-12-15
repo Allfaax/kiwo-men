@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test": "node --test",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js"
   },
@@ -24,6 +25,7 @@
     "mongoose": "^9.11.2",
     "multer": "^2.5.0",
     "nodemailer": "^10.2.1",
+    "razorpay": "^2.9.8",
     "slugify": "^1.6.9",
     "zod": "^4.6.7"
   }

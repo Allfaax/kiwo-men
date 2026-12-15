@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useCart } from "../../context/CartContext";
 
@@ -16,6 +16,7 @@ import "../../styles/cart.css";
 // ------------------------------------
 
 export default function Cart() {
+  const navigate = useNavigate();
 
 
 
@@ -309,6 +310,7 @@ export default function Cart() {
               <div className="cart-summary-section">
 
                 <CartSummary
+                  onCheckout={() => navigate("/checkout")}
                   cart={cart}
                   updating={updating}
                   loading={loading || Boolean(error)}

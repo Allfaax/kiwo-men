@@ -230,6 +230,11 @@ if (productData.expectedVersion !== product.__v) {
 
 }
 
+  if (product.checkoutHolds > 0 &&
+      ["stock", "variants", "hasVariants", "options"].some(key => productData[key] !== undefined)) {
+    throw Object.assign(new Error("Stock is reserved for checkout. Retry after payment or expiry."), { statusCode: 409 });
+  }
+
   // 3. Validate category if a new category is supplied
 
   if (productData.category !== undefined) {

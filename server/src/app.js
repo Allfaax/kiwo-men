@@ -22,6 +22,8 @@ app.use(cors({
   credentials: true,
 }));
 
+app.post("/api/checkout/webhook", express.raw({ type: "application/json" }),
+  require("./controllers/user/payment.controller").webhook);
 app.use(express.json());
 
 app.use(sessionMiddleware);
@@ -50,6 +52,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 
 app.use("/api/cart", cartRoutes);
+app.use("/api/checkout", require("./routes/checkout.routes"));
 app.use("/api/wishlist", wishlistRoutes);
 
 

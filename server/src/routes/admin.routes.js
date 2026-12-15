@@ -23,5 +23,6 @@ router.patch("/customers/:userId/unblock", unblockCustomerController);
 
 router.use("/categories", categoryRoutes);
 router.use("/products", productRoutes);
+router.use("/coupons", require("./admin/coupon.routes"));
 
 module.exports = router;

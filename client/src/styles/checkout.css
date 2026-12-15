@@ -1,0 +1,142 @@
+.checkout {
+  background: #0a0a0a;
+  color: #fafafa;
+  width: min(100%, 1240px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 52px);
+  min-height: 80vh;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.checkout *,
+.checkout {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.checkout h1,
+.checkout h2 {
+  font-family: Michroma, sans-serif;
+  font-weight: 400;
+  margin: 16px 0 24px;
+}
+.checkout h1 {
+  font-size: clamp(22px, 3vw, 34px);
+}
+.checkout h2 {
+  font-size: 15px;
+  margin-top: 0;
+}
+.checkout p,
+.checkout small {
+  color: #bdbdbd;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.checkout a {
+  color: #eee;
+}
+.checkout-grid,
+.checkout-fields {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.checkout-panel {
+  padding: clamp(16px, 2vw, 30px);
+  background: #151515;
+  border: 1px solid #282828;
+  margin-bottom: 20px;
+  border-radius: 10px;
+}
+.checkout-row,
+.checkout-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.checkout-item,
+.checkout-option {
+  padding: 16px 0;
+  border-top: 1px solid #333;
+  display: flex;
+}
+.checkout-option {
+  display: block;
+}
+.checkout-option.checkout-row {
+  display: flex;
+}
+.checkout-item img {
+  width: 62px;
+  height: 76px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.checkout-item div,
+.checkout-row label,
+.checkout-row input {
+  flex: 1 1 120px;
+}
+.checkout input:not([type="radio"], [type="checkbox"]),
+.checkout select {
+  display: block;
+  background: #101010;
+  color: white;
+  border: 1px solid #555;
+  padding: 12px;
+  width: 100%;
+  border-radius: 4px;
+}
+.checkout input {
+  accent-color: white;
+  margin-right: 8px;
+}
+.checkout button,
+.checkout-action {
+  color: white;
+  background: transparent;
+  border: 1px solid #555;
+  border-radius: 5px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font: inherit;
+}
+.checkout button:hover {
+  border-color: white;
+}
+.checkout button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.checkout .checkout-primary {
+  width: 100%;
+  background: white;
+  color: #111;
+  font-weight: 600;
+  margin: 16px 0;
+}
+.checkout-total {
+  border-top: 1px solid #333;
+  padding: 18px 0;
+  font-size: 19px;
+}
+.checkout [role="alert"] {
+  color: #ffb6a5;
+}
+.checkout-result {
+  max-width: 740px;
+}
+@media (max-width: 820px) {
+  .checkout-grid,
+  .checkout-fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .checkout-item img {
+    width: 48px;
+    height: 60px;
+  }
+}

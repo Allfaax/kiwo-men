@@ -269,7 +269,7 @@ if (quantity > availableStock) {
 // Format Cart
 // ------------------------------------
 
-const formatCart = async (cart) => {
+const formatCart = async (cart, session = null) => {
 
   const items = [];
 
@@ -330,6 +330,7 @@ const formatCart = async (cart) => {
         maxAllowedQuantity,
 
       } = await validateCartProduct({
+        session,
 
         productId: item.product,
 
@@ -435,6 +436,7 @@ const formatCart = async (cart) => {
       const product = await Product.findById(
         item.product
       )
+        .session(session)
         .select("name images hasVariants variants")
         .lean();
 
@@ -1003,6 +1005,7 @@ const removeCartItem = async (
 // ------------------------------------
 
 module.exports = {
+  formatCart,
 
   validateCartProduct,
 

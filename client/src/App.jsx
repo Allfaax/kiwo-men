@@ -33,6 +33,9 @@ import ProductListing from "./pages/products/ProductListing";
 import ProductDetails from "./pages/products/ProductDetails";
 
 import Cart from "./pages/cart/Cart";
+import Coupons from "./pages/admin/Coupons";
+import Checkout from "./pages/Checkout";
+import OrderResult from "./pages/OrderResult";
 import Wishlist from "./pages/wishlist/Wishlist";
 
 
@@ -69,6 +72,10 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
 
           <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          {["payment","success","failure"].map(view => (
+            <Route key={view} path={"/checkout/"+view+"/:id"} element={<OrderResult key={view} view={view}/>} />
+          ))}
 
           <Route path="/wishlist" element={<Wishlist />} />
 
@@ -120,6 +127,7 @@ function App() {
           <Route path="categories" element={<Categories />} />
 
           <Route path="products" element={<Products />} />
+          <Route path="offers" element={<Coupons />} />
 
         </Route>
 

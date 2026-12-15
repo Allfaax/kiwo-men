@@ -1,0 +1,227 @@
+import { useEffect, useState, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Delivery from "../components/checkout/Delivery";
+import Summary from "../components/checkout/Summary";
+import { getAddresses } from "../services/address.services";
+import { checkout, inr } from "../services/checkout";
+import { useCart } from "../context/CartContext";
+import "../styles/checkout.css";
+
+export default function Checkout() {
+  const [summary, setSummary] = useState(null);
+  const [reservation, setReservation] = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [addressId, select] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [offers, setOffers] = useState([]);
+  const [code, setCode] = useState("");
+  const [method, setMethod] = useState("COD");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  const navigate = useNavigate();
+  const { refreshCart } = useCart();
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const pending = await checkout("pending");
+      if (!active) return;
+      if (pending) {
+        setReservation(pending);
+        const current = await checkout("orders/" + pending._id + "/check", {});
+        if (!active) return;
+        if (current.status !== "pending") {
+          const page = current.status === "confirmed" ? "success" : "failure";
+          return navigate("/checkout/" + page + "/" + pending._id, {
+            replace: true,
+          });
+        }
+        return;
+      }
+      const [cart, saved, coupons] = await Promise.all([
+        checkout("preview", {}),
+        getAddresses(),
+        checkout("coupons"),
+      ]);
+      if (!active) return;
+      setSummary(cart);
+      setAddresses(saved.data);
+      select((saved.data.find((a) => a.isDefault) || saved.data[0])?._id || "");
+      setOffers(coupons);
+    }
+    load().catch((e) => {
+      if (active) setError(e.message);
+    });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+
+  async function run(task) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await task();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  function apply(value) {
+    run(async () => {
+      const next = await checkout("preview", value ? { code: value } : {});
+      setSummary(next);
+      setCode(next.code || "");
+    });
+  }
+  function place() {
+    run(async () => {
+      const token = ["kiwo", summary.quote, addressId, method].join("-");
+      const key = sessionStorage.getItem(token) || crypto.randomUUID();
+      sessionStorage.setItem(token, key);
+      const order = await checkout("orders", {
+        key,
+        method,
+        addressId,
+        quote: summary.quote,
+        code: summary.code,
+      });
+      sessionStorage.removeItem(token);
+      refreshCart();
+      if (order.status === "pending")
+        navigate("/checkout/payment/" + order._id, { replace: true });
+      else
+        navigate(
+          "/checkout/" +
+            (order.status === "confirmed" ? "success/" : "failure/") +
+            order._id,
+          { replace: true },
+        );
+    });
+  }
+  if (reservation)
+    return (
+      <main className="checkout checkout-result">
+        <h1>Resume checkout</h1>
+        <p>
+          Your online order is reserved until{" "}
+          {new Date(reservation.expiresAt).toLocaleString("en-IN")}. Changes to
+          your cart apply to your next order.
+        </p>
+        <p>
+          {reservation.address.fullName} · {reservation.address.addressLine1},{" "}
+          {reservation.address.city} {reservation.address.postalCode}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <Summary summary={reservation}>
+          <Link to={"/checkout/failure/" + reservation._id}>
+            Check status or retry payment
+          </Link>
+        </Summary>
+        <Link to="/cart">Back to cart</Link>
+      </main>
+    );
+  return (
+    <main className="checkout">
+      <Link to="/cart">← Back to cart</Link>
+      <h1>Checkout</h1>
+      {!summary ? (
+        <p role="status">{error || "Checking stock and prices…"}</p>
+      ) : (
+        <div className="checkout-grid">
+          <div>
+            <Delivery
+              {...{ addresses, select, editing, setEditing }}
+              selected={addressId}
+              saved={(a) => {
+                setAddresses([a, ...addresses.filter((x) => x._id !== a._id)]);
+                select(a._id);
+              }}
+            />
+            <section className="checkout-panel">
+              <h2>02 / Coupons</h2>
+              {summary.code ? (
+                <div className="checkout-row">
+                  {summary.code} applied{" "}
+                  <button disabled={busy} onClick={() => apply("")}>
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <form
+                    className="checkout-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      apply(code);
+                    }}
+                  >
+                    <input
+                      required
+                      aria-label="Coupon code"
+                      placeholder="Coupon code"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                    />
+                    <button disabled={busy}>Apply</button>
+                  </form>
+                  {offers.map((c) => (
+                    <article key={c._id} className="checkout-option">
+                      <strong>
+                        {c.title} ·{" "}
+                        {c.kind === "fixed" ? inr(c.value) : c.value + "%"} off
+                      </strong>
+                      <p>{c.description}</p>
+                      <p>
+                        Min. {inr(c.minimum)}{" "}
+                        {c.maximum && "· Up to " + inr(c.maximum)} · Ends{" "}
+                        {new Date(c.expiresAt).toLocaleString("en-IN")}
+                      </p>
+                      <button disabled={busy} onClick={() => apply(c.code)}>
+                        Apply {c.code}
+                      </button>
+                    </article>
+                  ))}
+                </>
+              )}
+            </section>
+            <section className="checkout-panel">
+              <h2>03 / Payment</h2>
+              {["COD", "ONLINE"].map((m) => (
+                <label key={m} className="checkout-option">
+                  <input
+                    type="radio"
+                    name="payment"
+                    checked={method === m}
+                    onChange={() => setMethod(m)}
+                  />
+                  {m === "COD" ? "Cash on delivery" : "Razorpay · Test mode"}
+                </label>
+              ))}
+            </section>
+          </div>
+          <Summary summary={summary}>
+            <p>Free shipping from ₹1,999 after discounts. Otherwise ₹80.</p>
+            {error && <p role="alert">{error}</p>}
+            <button
+              className="checkout-primary"
+              disabled={busy || !addressId || !!editing}
+              onClick={place}
+            >
+              {busy
+                ? "Please wait…"
+                : method === "COD"
+                  ? "Place order"
+                  : "Pay " + inr(summary.total)}
+            </button>
+          </Summary>
+        </div>
+      )}
+    </main>
+  );
+}
