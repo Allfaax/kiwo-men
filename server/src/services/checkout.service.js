@@ -5,7 +5,17 @@ const { formatCart } = require("./cart.services");
 const { shipping, fail } = require("../config/checkout");
 const coupons = require("./coupon.service");
 
-async function preview(user, code, session = null) {
+const Wallet = require("../models/wallet.model");
+const { post } = require("./wallet.service");
+const { allocate, event, remaining, reference } = require("../utils/order");
+
+async function preview(
+  user,
+  code,
+  session = null,
+  walletPaise = 0,
+  useWallet = false,
+) {
   const cart = await Cart.findOne({ user }).session(session).lean();
   if (!cart?.items.length) fail("Your cart is empty.");
   const { items, subtotal, totalDiscount, cartTotal, canCheckout } =
@@ -28,11 +38,25 @@ async function preview(user, code, session = null) {
     shipping: charges,
     total: net.plus(charges).toNumber(),
   };
+  const wallet = await Wallet.findOne({ user }).session(session).lean();
+  const available = wallet?.available || 0;
+  const original = rupeesToPaise(summary.total);
+  // Resolve opt-in only for previews. Placement revalidates the quoted integer amount.
+  if (useWallet) walletPaise = Math.min(available, original);
+  if (
+    !Number.isSafeInteger(walletPaise) ||
+    walletPaise < 0 ||
+    walletPaise > available ||
+    walletPaise > original
+  )
+    fail("Choose credit within the available balance and order total.");
+  summary.walletPaise = walletPaise;
+  summary.outstanding = original - walletPaise;
   // Bind the customer's displayed prices to this cart revision.
   const quote = createHash("sha256")
     .update(JSON.stringify([cart.__v, summary]))
     .digest("hex");
-  return { ...summary, quote };
+  return { ...summary, quote, available };
 }
 exports.preview = preview;
 
@@ -83,13 +107,20 @@ async function clearItems(order, session) {
   await cart.save({ session });
 }
 exports.clearItems = clearItems;
+exports.activeItems = (order) =>
+  order.items
+    .map((i) => ({
+      ...i,
+      quantity: i.units ? remaining(i).length : i.quantity,
+    }))
+    .filter((i) => i.quantity);
 
 exports.place = async (user, input) => {
   const { key, method, addressId, code, quote } = input;
-  const online = method === "ONLINE";
   function replay(order) {
     if (
-      order.method !== method ||
+      (order.method !== method && order.method !== "WALLET") ||
+      order.walletPaise !== (input.walletPaise || 0) ||
       order.quote !== quote ||
       String(order.address._id) !== addressId ||
       order.code !== code
@@ -103,32 +134,59 @@ exports.place = async (user, input) => {
       if (prior) return replay(prior);
       if (await Order.exists({ user, status: "pending" }).session(session))
         fail("An online order is pending. Refresh checkout to resume payment.");
-      if (online) require("../config/razorpay").client();
       const customer = await User.findById(user)
         .select("addresses")
         .session(session);
       const address = customer?.addresses.id(addressId);
       if (!address || address.country !== "India")
         fail("Select your own Indian delivery address.", 400);
-      const summary = await preview(user, code, session);
+      const summary = await preview(user, code, session, input.walletPaise);
       if (summary.quote !== quote)
         fail("Your cart or pricing changed. Refresh checkout before ordering.");
-      const amount = rupeesToPaise(summary.total);
+      const { walletPaise, outstanding: amount } = summary;
+      const online = method === "ONLINE" && amount > 0;
+      if (online) require("../config/razorpay").client();
       if (summary.couponId) await coupons.reserve(summary.couponId, session);
       await inventory(summary.items, online ? "hold" : "sell", session);
       const order = new Order({
         ...summary,
         user,
         key,
-        method,
+        method: amount ? method : "WALLET",
+        reference: reference("KIWO"),
+        paidPaise: online ? 0 : walletPaise,
+        paidAt: amount ? undefined : new Date(),
+        paymentState: online
+          ? "pending"
+          : !amount
+            ? "paid"
+            : walletPaise
+              ? "partial"
+              : "unpaid",
         address: address.toObject(),
         status: online ? "pending" : "confirmed",
         expiresAt: online ? new Date(Date.now() + holdMs) : undefined,
       });
+      allocate(order);
+      order.history.push(event(null, order.status, user, "Order placed"));
+      if (walletPaise)
+        await post(
+          order,
+          online ? "reservation" : "redemption",
+          walletPaise,
+          "checkout",
+          session,
+        );
       await order.save({ session });
-      if (online)
-        await new Payment({ order: order._id, amount }).save({ session });
-      else await clearItems(order, session);
+      await new Payment({
+        order: order._id,
+        amount,
+        walletPaise: online ? 0 : walletPaise,
+        paidPaise: order.paidPaise,
+        status: amount ? "pending" : "captured",
+        history: [event(null, order.paymentState, user, "Checkout")],
+      }).save({ session });
+      if (!online) await clearItems(order, session);
       return order;
     });
   } catch (error) {

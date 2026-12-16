@@ -140,3 +140,29 @@
     height: 60px;
   }
 }
+
+.checkout-wallet {
+  background: #1c1c1c;
+  border: 1px solid #393939;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.checkout-wallet:has(:checked) {
+  border-color: #aaa;
+}
+.checkout-wallet label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.checkout-wallet input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.checkout-wallet p:last-child {
+  margin-bottom: 0;
+  color: #eee;
+}

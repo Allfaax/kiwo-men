@@ -23,6 +23,9 @@ import AccountProfile from "./pages/account/AccountProfile";
 import AccountSecurity from "./pages/account/AccountSecurity";
 import AccountAddresses from "./pages/account/AccountAddresses";
 import AccountOrders from "./pages/account/AccountOrders";
+import OrderDetails from "./pages/account/OrderDetails";
+import Wallet from "./pages/account/Wallet";
+import Returns from "./pages/admin/Returns";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import Customers from "./pages/admin/Customers";
@@ -103,6 +106,8 @@ function App() {
             <Route path="addresses" element={<AccountAddresses />} />
 
             <Route path="orders" element={<AccountOrders />} />
+            <Route path="orders/:id" element={<OrderDetails />} />
+            <Route path="wallet" element={<Wallet />} />
 
           </Route>
 
@@ -128,6 +133,10 @@ function App() {
 
           <Route path="products" element={<Products />} />
           <Route path="offers" element={<Coupons />} />
+          <Route path="orders" element={<AccountOrders admin />} />
+          <Route path="orders/:id" element={<OrderDetails admin />} />
+          <Route path="returns" element={<Returns />} />
+          <Route path="returns/:id" element={<Returns />} />
 
         </Route>
 

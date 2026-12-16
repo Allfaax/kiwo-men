@@ -54,6 +54,9 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/checkout", require("./routes/checkout.routes"));
 app.use("/api/wishlist", wishlistRoutes);
+const management = require("./routes/orders.routes");
+app.use("/api/admin", management.admin);
+app.use("/api", management.customer);
 
 
 // ------------------------------------

@@ -31,11 +31,20 @@ exports.coupon = z
     (c) => c.kind !== "percent" || c.value <= 100,
     "Percentage cannot exceed 100",
   );
-exports.preview = z.strictObject({ code: code.optional() });
+const checkoutFields = z.strictObject({
+  code: code.optional(),
+  walletPaise: z.int().nonnegative().optional(),
+});
+exports.preview = checkoutFields
+  .extend({ useWallet: z.boolean().optional() })
+  .refine(
+    (input) => input.useWallet === undefined || input.walletPaise === undefined,
+    "Choose either automatic wallet coverage or an explicit amount.",
+  );
 exports.check = z.strictObject({
   outcome: z.enum(["failed", "cancelled"]).optional(),
 });
-exports.place = exports.preview.extend({
+exports.place = checkoutFields.extend({
   key: z.uuid(),
   quote: z.hash("sha256"),
   addressId: z.string().regex(/^[a-f\d]{24}$/),

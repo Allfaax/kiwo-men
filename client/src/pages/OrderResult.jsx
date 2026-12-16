@@ -5,75 +5,230 @@ import { openPayment } from "../services/razorpay";
 import { useCart } from "../context/CartContext";
 import Summary from "../components/checkout/Summary";
 
-function Success({ order }) {
+import useAccountTitle from "../hooks/useAccountTitle";
+import "../styles/order-result.css";
+
+function presentation(order, error) {
+  if (!order)
+    return error
+      ? [
+          "waiting",
+          "Order status unavailable",
+          "Check the status again before placing another order.",
+        ]
+      : [
+          "waiting",
+          "Checking order status",
+          "Please wait while we retrieve your order.",
+        ];
+  if (order.status === "confirmed")
+    return [
+      "success",
+      "Order confirmed",
+      "Thank you for shopping with KIWO MEN.",
+    ];
+  if (order.status === "expired")
+    return [
+      "failure",
+      "Order unsuccessful",
+      "Your reservation expired. Return to checkout to start again. If you have a payment concern, contact support with your order number.",
+    ];
+  if (order.status === "review")
+    return [
+      "waiting",
+      "Payment under review",
+      "Contact support with your order number before placing another order.",
+    ];
+  if (order.status === "pending") {
+    if (order.paymentStatus === "failed")
+      return [
+        "failure",
+        "Payment unsuccessful",
+        "This payment attempt failed. Your order is still pending. You can retry using the same order.",
+      ];
+    if (order.paymentStatus === "cancelled")
+      return [
+        "failure",
+        "Payment cancelled",
+        "Your order is still pending. Retry payment to complete checkout.",
+      ];
+    if (order.paymentStatus === "authorized")
+      return [
+        "waiting",
+        "Payment authorised",
+        "We’re waiting for payment confirmation. Check the status again before paying.",
+      ];
+    return [
+      "waiting",
+      "Order pending",
+      "Payment hasn’t been confirmed. If you already attempted payment, check the status before retrying.",
+    ];
+  }
+  return [
+    "waiting",
+    "Order status",
+    "Check your order details for the latest update.",
+  ];
+}
+
+function OrderFacts({ order }) {
+  const method = {
+    COD: "Cash on delivery",
+    WALLET: "Development store credit",
+    ONLINE: "Razorpay · Test mode",
+  }[order.method];
   return (
-    <section className="checkout-panel">
-      <h1>Order confirmed</h1>
-      <p>Order reference · {order._id}</p>
-      <p>
-        {order.method === "COD"
-          ? "Cash on delivery"
-          : "Razorpay · Test payment captured"}
-      </p>
-      <h2>{inr(order.total)}</h2>
-      <Link to="/account/orders">View Orders</Link>
-    </section>
+    <dl className="result-facts">
+      {order.reference && (
+        <div>
+          <dt>Order number</dt>
+          <dd>{order.reference}</dd>
+        </div>
+      )}
+      {order.createdAt && (
+        <div>
+          <dt>Order date</dt>
+          <dd>
+            <time dateTime={order.createdAt}>
+              {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </time>
+          </dd>
+        </div>
+      )}
+      {order.status && (
+        <div>
+          <dt>Order status</dt>
+          <dd>
+            <span className="result-badge">
+              {order.status.replaceAll("_", " ")}
+            </span>
+          </dd>
+        </div>
+      )}
+      {method && (
+        <div>
+          <dt>Payment method</dt>
+          <dd>
+            {order.walletPaise > 0 && order.method !== "WALLET" && "Wallet + "}
+            {method}
+          </dd>
+        </div>
+      )}
+      {Number.isFinite(order.total) && (
+        <div>
+          <dt>Order total</dt>
+          <dd className="result-total">{inr(order.total)}</dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
-function Failure({ order, run, busy }) {
-  const pending = order.status === "pending";
-  const messages = {
-    failed: "Payment failed. You can try again using this order.",
-    cancelled: "Payment cancelled. Your order is still pending.",
-    authorized:
-      "Payment authorized. Waiting for capture. Please check status before paying again.",
-    pending:
-      "Payment is incomplete. Resume this order before the reservation expires.",
-  };
+function ResultCard({ order, error, busy, run }) {
+  const [tone, heading, message] = presentation(order, error);
+  const confirmed = tone === "success";
+  const pending = order?.status === "pending";
+  const retry = pending && order.paymentStatus !== "authorized";
+  useAccountTitle(
+    confirmed
+      ? "Order Confirmed"
+      : tone === "failure"
+        ? "Order Unsuccessful"
+        : heading,
+  );
   return (
-    <>
-      <h1>
-        Payment{" "}
-        {order.status === "review"
-          ? "under review"
-          : pending
-            ? "incomplete"
-            : "expired"}
-      </h1>
-      <p>Order reference · {order._id}</p>
-      <p>
-        {pending
-          ? messages[order.paymentStatus || "pending"]
-          : order.status === "review"
-            ? "Payment arrived after the reservation expired. Contact support with this reference before reordering."
-            : "Your reservation was released. Check with support if you were charged."}
-      </p>
-      {pending && (
-        <p>
-          Reserved until {new Date(order.expiresAt).toLocaleString("en-IN")} ·{" "}
-          {order.address.fullName}, {order.address.city}{" "}
-          {order.address.postalCode}
-        </p>
-      )}
-      <Summary summary={order}>
-        {pending && order.paymentStatus !== "authorized" && (
-          <button
-            className="checkout-primary"
-            disabled={busy}
-            onClick={() => run(true)}
+    <main className="order-result">
+      <section
+        className={"result-card result-" + tone}
+        aria-labelledby="result-title"
+      >
+        <div className="result-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            Retry Payment
-          </button>
+            {confirmed ? (
+              <path d="M8 20l8 8 16-17" />
+            ) : tone === "failure" ? (
+              <path d="M10 10l20 20M30 10L10 30" />
+            ) : (
+              <>
+                <circle cx="20" cy="20" r="15" />
+                <path d="M20 11v10l6 4" />
+              </>
+            )}
+          </svg>
+        </div>
+        <header aria-live="polite">
+          <h1 id="result-title">{heading}</h1>
+          <p>{message}</p>
+        </header>
+        {error && <p role="alert">{error}</p>}
+        {busy && order && <p role="status">Checking payment…</p>}
+        {order && <OrderFacts order={order} />}
+        {confirmed && <p>Track delivery updates in My Orders.</p>}
+        {pending && order.expiresAt && (
+          <p>
+            Reserved until {new Date(order.expiresAt).toLocaleString("en-IN")}
+          </p>
         )}
-        <button disabled={busy} onClick={() => run(false)}>
-          Check status
-        </button>
-      </Summary>
-      <p>
-        <Link to="/checkout">Return to Checkout</Link>
-      </p>
-    </>
+        {!confirmed && order?.items?.length > 0 && (
+          <details className="result-details">
+            <summary>View order summary</summary>
+            {pending && order.address && (
+              <p>
+                {order.address.fullName}, {order.address.city}{" "}
+                {order.address.postalCode}
+              </p>
+            )}
+            <div className="checkout">
+              <Summary summary={order} />
+            </div>
+          </details>
+        )}
+        <div className="result-actions">
+          {confirmed ? (
+            <Link
+              className="result-primary"
+              to={"/account/orders/" + order._id}
+            >
+              View order details
+            </Link>
+          ) : (
+            <>
+              {retry && (
+                <button
+                  className="result-primary"
+                  disabled={busy}
+                  onClick={() => run(true)}
+                >
+                  Retry payment
+                </button>
+              )}
+              <button
+                className={retry ? undefined : "result-primary"}
+                disabled={busy}
+                onClick={() => run(false)}
+              >
+                Check status
+              </button>
+              {(order || error) && (
+                <Link to="/checkout">Return to checkout</Link>
+              )}
+            </>
+          )}
+          <Link to="/products">Continue shopping</Link>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -100,6 +255,12 @@ export default function OrderResult({ view }) {
             : await checkout(path + "/check", { outcome });
         } else result = await checkout(path + "/check", {});
         if (!active()) return;
+        if (
+          ["shipped", "out_for_delivery", "delivered", "cancelled"].includes(
+            result.status,
+          )
+        )
+          return navigate("/account/orders/" + id, { replace: true });
         const target = result.status === "confirmed" ? "success" : "failure";
         setOrder(result);
         if (target !== view)
@@ -133,16 +294,9 @@ export default function OrderResult({ view }) {
     };
   }, [run, view]);
   return (
-    <main className="checkout checkout-result">
-      {error && <p role="alert">{error}</p>}
-      {busy && <p role="status">Checking payment…</p>}
-      {order?._id === id &&
-        (order.status === "confirmed" ? (
-          <Success order={order} />
-        ) : (
-          <Failure {...{ order, run, busy }} />
-        ))}
-      <Link to="/products">Continue Shopping</Link>
-    </main>
+    <ResultCard
+      order={order?._id === id ? order : null}
+      {...{ error, busy, run }}
+    />
   );
 }

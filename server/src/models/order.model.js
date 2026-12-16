@@ -17,10 +17,32 @@ const order = new Schema(
     orderId: { type: String, immutable: true, select: false },
     idempotencyKey: { type: String, immutable: true, select: false },
     quote: String,
-    method: { type: String, enum: ["COD", "ONLINE"], required: true },
+    method: { type: String, enum: ["COD", "ONLINE", "WALLET"], required: true },
+    reference: { type: String, immutable: true },
+    history: [Schema.Types.Mixed],
+    cancellations: [Schema.Types.Mixed],
+    exceptions: [String],
+    deliveredAt: Date,
+    paidAt: Date,
+    paymentState: String,
+    walletPaise: { type: Number, default: 0 },
+    reservedPaise: { type: Number, default: 0 },
+    paidPaise: { type: Number, default: 0 },
+    outstanding: { type: Number, default: 0 },
+    refunded: { type: Number, default: 0 },
+    cancelledPaise: { type: Number, default: 0 },
     status: {
       type: String,
-      enum: ["pending", "confirmed", "expired", "review"],
+      enum: [
+        "pending",
+        "confirmed",
+        "expired",
+        "review",
+        "shipped",
+        "out_for_delivery",
+        "delivered",
+        "cancelled",
+      ],
       required: true,
     },
     expiresAt: Date,
@@ -40,6 +62,7 @@ const order = new Schema(
 order.pre("validate", function () {
   if (!this.isNew) return;
   this.orderId = this._id.toString();
+  this.reference ||= require("../utils/order").reference("KIWO");
   this.idempotencyKey = this.key;
 });
 
@@ -58,4 +81,8 @@ order.index(
   { unique: true, partialFilterExpression: { status: "pending" } },
 );
 order.index({ status: 1, expiresAt: 1 });
+order.index(
+  { reference: 1 },
+  { unique: true, partialFilterExpression: { reference: { $type: "string" } } },
+);
 module.exports = model("Order", order);

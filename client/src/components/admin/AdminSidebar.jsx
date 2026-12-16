@@ -7,6 +7,7 @@ function AdminSidebar() {
     { label: "Products", path: "/admin/products" },
     { label: "Categories", path: "/admin/categories" },
     { label: "Orders", path: "/admin/orders" },
+    { label: "Returns", path: "/admin/returns" },
     { label: "Payments", path: "/admin/payments" },
     { label: "Coupons & Offers", path: "/admin/offers" },
     { label: "Wallet", path: "/admin/wallet" },

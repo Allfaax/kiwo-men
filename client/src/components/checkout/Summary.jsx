@@ -3,6 +3,7 @@ import { inr } from "../../services/checkout";
 export default function Summary({ summary, children }) {
   const { items, subtotal, totalDiscount, couponDiscount, shipping, total } =
     summary;
+  const credit = summary.reservedPaise ?? summary.walletPaise;
   return (
     <aside className="checkout-panel">
       <h2>Order summary</h2>
@@ -28,19 +29,43 @@ export default function Summary({ summary, children }) {
         </article>
       ))}
       {[
-        ["Subtotal", subtotal],
+        ["Product subtotal", subtotal],
         ["Product discounts", -totalDiscount || 0],
         ["Coupon discount", -couponDiscount || 0],
         ["Shipping", shipping],
-      ].map(([name, value]) => (
-        <p className="checkout-row" key={name}>
-          <span>{name}</span>
-          {name === "Shipping" && !value ? "Free" : inr(value)}
+      ]
+        .filter(([name, value]) => value || name === "Shipping")
+        .map(([name, value]) => (
+          <p className="checkout-row" key={name}>
+            <span>{name}</span>
+            {name === "Shipping" && !value ? "Free" : inr(value)}
+          </p>
+        ))}
+      {(credit > 0 || summary.cancelledPaise > 0) && (
+        <p className="checkout-row">
+          Original order total <strong>{inr(total)}</strong>
         </p>
-      ))}
+      )}
+      {credit > 0 && (
+        <p className="checkout-row">
+          {summary.reservedPaise
+            ? "Wallet credit reserved"
+            : "Wallet credit applied"}
+          <span>−{inr(credit / 100)}</span>
+        </p>
+      )}
+      {summary.cancelledPaise > 0 && (
+        <p className="checkout-row">
+          Cancelled <span>−{inr(summary.cancelledPaise / 100)}</span>
+        </p>
+      )}
       <div className="checkout-row checkout-total">
-        <strong>Payable</strong>
-        {inr(total)}
+        <strong>
+          {credit > 0 || summary.cancelledPaise > 0
+            ? "Remaining amount"
+            : "Order total"}
+        </strong>
+        {inr(summary.outstanding == null ? total : summary.outstanding / 100)}
       </div>
       {children}
     </aside>

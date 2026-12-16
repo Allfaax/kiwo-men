@@ -6,6 +6,9 @@ const Order = require("../models/order.model");
 const Payment = require("../models/payment.model");
 const Coupon = require("../models/coupon.model");
 const { owned, inventory, clearItems } = require("./checkout.service");
+const { activeItems } = require("./checkout.service");
+const { post } = require("./wallet.service");
+const { transition, allocate, event, payable } = require("../utils/order");
 
 function authenticate(message, signature, secret) {
   if (
@@ -54,13 +57,18 @@ exports.start = async (user, id) => {
   if (payment.gatewayId) {
     await reconcile(id);
     payment = await Payment.findOne({ order: id });
-    if (["authorized", "captured"].includes(payment.status))
+    if (
+      payment.uncertain ||
+      ["authorized", "captured"].includes(payment.status)
+    )
       fail("Payment received. Check status.");
   } else {
     const lease = new Date(Date.now() + 30000);
     const claim = await Payment.updateOne(
       {
         order: id,
+        status: { $in: ["pending", "failed", "cancelled"] },
+        amount: payment.amount,
         gatewayId: { $exists: false },
         $or: [{ creatingUntil: null }, { creatingUntil: { $lt: new Date() } }],
       },
@@ -73,7 +81,9 @@ exports.start = async (user, id) => {
         api.orders.create({
           amount: payment.amount,
           currency: "INR",
-          receipt: String(id),
+          receipt: payment.retired.length
+            ? String(id) + "-" + payment.retired.length
+            : String(id),
           partial_payment: false,
         }),
       );
@@ -115,10 +125,34 @@ exports.start = async (user, id) => {
   };
 };
 
-async function settle(id, entity, eventId, fallback, expire = false) {
+async function settle(
+  id,
+  entity,
+  eventId,
+  fallback,
+  expire = false,
+  checkedGateway,
+) {
   return mongoose.connection.transaction(async (session) => {
     const order = await Order.findById(id).session(session);
     const payment = await Payment.findOne({ order: id }).session(session);
+    if (expire && payment.gatewayId !== checkedGateway)
+      fail("Payment changed. Check status again.");
+    const retired = payment.retired.find((r) => r.id === entity?.order_id);
+    if (retired) {
+      validateAmount(retired, entity);
+      if (entity.status === "captured" && !retired.paymentId) {
+        retired.paymentId = entity.id;
+        order.exceptions.push(
+          "Capture on a superseded payment attempt requires manual review.",
+        );
+        order.paymentState = "review";
+        transition(order, "review", null, "Superseded payment captured");
+        await payment.save({ session });
+        await order.save({ session });
+      }
+      return order;
+    }
     if (
       payment.status === "captured" ||
       (eventId && payment.events.includes(eventId))
@@ -140,14 +174,39 @@ async function settle(id, entity, eventId, fallback, expire = false) {
       payment.paymentId = entity.id;
       payment.status = "captured";
       if (order.status === "pending") {
-        await inventory(order.items, "capture", session);
-        await clearItems(order, session);
-        order.status = "confirmed";
+        if (!order.paymentState) allocate(order);
+        if (payment.amount + order.reservedPaise !== payable(order))
+          fail("Order balance mismatch.");
+        const items = activeItems(order);
+        await inventory(items, "capture", session);
+        await clearItems({ user: order.user, items }, session);
+        payment.walletPaise = order.reservedPaise;
+        if (order.reservedPaise)
+          await post(
+            order,
+            "redemption",
+            order.reservedPaise,
+            "capture",
+            session,
+          );
+        order.outstanding = 0;
+        order.paidAt = new Date();
+        order.paymentState = "paid";
+        payment.paidPaise = order.paidPaise = payable(order);
+        payment.history.push(
+          event("pending", "captured", null, "Verified capture"),
+        );
+        transition(order, "confirmed", null, "Payment verified");
       } else {
         // A late capture must never fulfil stock already released to another buyer.
-        order.status = "review";
+        order.paymentState = "review";
+        transition(order, "review", null, "Late capture");
       }
     } else {
+      if (expire)
+        payment.uncertain = Boolean(
+          entity && !["failed", "captured"].includes(entity.status),
+        );
       if (entity?.status === "authorized") payment.status = "authorized";
       else if (entity?.status === "failed" && expire) payment.status = "failed";
       else if (payment.status !== "authorized") {
@@ -156,10 +215,21 @@ async function settle(id, entity, eventId, fallback, expire = false) {
       }
       if (
         expire &&
+        !payment.uncertain &&
+        payment.status !== "authorized" &&
+        !(payment.creatingUntil > new Date()) &&
         order.status === "pending" &&
         order.expiresAt <= new Date()
       ) {
-        await inventory(order.items, "release", session);
+        await inventory(activeItems(order), "release", session);
+        if (order.reservedPaise)
+          await post(
+            order,
+            "restoration",
+            order.reservedPaise,
+            "expiry",
+            session,
+          );
         if (order.couponId) {
           const changed = await Coupon.updateOne(
             { _id: order.couponId, used: { $gt: 0 } },
@@ -168,7 +238,9 @@ async function settle(id, entity, eventId, fallback, expire = false) {
           );
           if (!changed.modifiedCount) fail("Unable to release coupon.");
         }
-        order.status = "expired";
+        order.outstanding = 0;
+        order.paymentState = "cancelled";
+        transition(order, "expired", null, "Payment reservation expired");
       }
     }
     await payment.save({ session });
@@ -186,10 +258,13 @@ async function fetchPayment(payment, id, eventId) {
 exports.verify = async (user, id, response) => {
   await owned(user, id);
   const payment = await Payment.findOne({ order: id });
-  if (!payment?.gatewayId || response.razorpay_order_id !== payment.gatewayId)
+  const gatewayId =
+    payment?.retired.find((r) => r.id === response.razorpay_order_id)?.id ||
+    payment?.gatewayId;
+  if (!gatewayId || response.razorpay_order_id !== gatewayId)
     fail("Invalid order reference.", 400);
   authenticate(
-    payment.gatewayId + "|" + response.razorpay_payment_id,
+    gatewayId + "|" + response.razorpay_payment_id,
     response.razorpay_signature,
     process.env.RAZORPAY_KEY_SECRET,
   );
@@ -208,14 +283,15 @@ async function reconcile(id, fallback) {
     entity =
       items.find((p) => p.status === "captured") ||
       items.find((p) => p.status === "authorized") ||
+      items.find((p) => p.status !== "failed") ||
       items[0];
   }
-  return settle(id, entity, null, fallback, true);
+  return settle(id, entity, null, fallback, true, payment.gatewayId);
 }
 
 exports.check = async (user, id, fallback) => {
   const order = await owned(user, id);
-  if (order.method === "COD") return order;
+  if (order.method !== "ONLINE") return order;
   const result = await reconcile(id, fallback);
   const payment = await Payment.findOne({ order: id });
   return { ...result.toObject(), paymentStatus: payment.status };
@@ -236,11 +312,13 @@ exports.webhook = async (raw, signature, eventId) => {
     return;
   const entity = data.payload?.payment?.entity;
   if (!entity?.order_id || !entity.id) fail("Missing payment.", 400);
-  const payment = await Payment.findOne({ gatewayId: entity.order_id });
+  const payment = await Payment.findOne({
+    $or: [{ gatewayId: entity.order_id }, { "retired.id": entity.order_id }],
+  });
   if (
     !payment ||
     payment.events.includes(eventId) ||
-    payment.status === "captured"
+    (payment.status === "captured" && payment.gatewayId === entity.order_id)
   )
     return;
   await fetchPayment(payment, entity.id, eventId);
@@ -261,14 +339,8 @@ exports.sweep = async () => {
       try {
         await reconcile(order._id);
       } catch {
-        // Bound holds even during a gateway outage. Late captures enter manual review.
-        if (Date.now() - order.expiresAt.getTime() > 300000) {
-          try {
-            await settle(order._id, null, null, null, true);
-          } catch {
-            console.warn("Reservation release deferred", order._id);
-          }
-        } else console.warn("Payment check deferred", order._id);
+        // An unavailable gateway is not evidence of a failed payment.
+        console.warn("Payment check deferred", order._id);
       }
     }
   } finally {

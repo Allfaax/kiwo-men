@@ -9,6 +9,7 @@ const menuItems = [
   { label: "Security", path: "/account/security" },
   { label: "My Addresses", path: "/account/addresses" },
   { label: "My Orders", path: "/account/orders" },
+  { label: "My Wallet", path: "/account/wallet" },
 ];
 
 

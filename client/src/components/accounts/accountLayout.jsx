@@ -1,6 +1,5 @@
-
 import { Outlet } from "react-router-dom";
-import AccountSidebar from "./AccountSidebar";
+import AccountSidebar from "./accountSidebar";
 import "../../styles/account.css";
 
 function AccountLayout() {

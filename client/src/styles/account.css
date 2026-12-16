@@ -134,21 +134,30 @@
   }
 
   .account-nav {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
     gap: 8px;
-    overflow-x: auto;
     padding-bottom: 4px;
   }
 
   .account-nav-link {
-    white-space: nowrap;
-    flex-shrink: 0;
-    padding: 0 16px;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
     min-height: 42px;
   }
 
   .account-content {
     padding: 32px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .account-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
   }
 }
 

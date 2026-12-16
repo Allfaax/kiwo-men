@@ -1,7 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Delivery from "../components/checkout/Delivery";
 import Summary from "../components/checkout/Summary";
+import StoreCredit from "../components/checkout/StoreCredit";
 import { getAddresses } from "../services/address.services";
 import { checkout, inr } from "../services/checkout";
 import { useCart } from "../context/CartContext";
@@ -20,7 +21,18 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const lock = useRef(false);
   const navigate = useNavigate();
-  const { refreshCart } = useCart();
+  const { cart, refreshCart } = useCart();
+
+  const refreshPreview = useEffectEvent(() => {
+    if (summary && !reservation)
+      apply(summary.code, summary.walletPaise > 0, true);
+  });
+  useEffect(() => {
+    const refresh = () => refreshPreview();
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [cart]);
 
   useEffect(() => {
     let active = true;
@@ -72,11 +84,18 @@ export default function Checkout() {
       setBusy(false);
     }
   }
-  function apply(value) {
+  function apply(
+    value,
+    useWallet = summary.walletPaise > 0,
+    refreshing = false,
+  ) {
     run(async () => {
-      const next = await checkout("preview", value ? { code: value } : {});
+      const next = await checkout("preview", {
+        code: value || undefined,
+        useWallet,
+      });
       setSummary(next);
-      setCode(next.code || "");
+      if (!refreshing) setCode(next.code || "");
     });
   }
   function place() {
@@ -90,6 +109,7 @@ export default function Checkout() {
         addressId,
         quote: summary.quote,
         code: summary.code,
+        walletPaise: summary.walletPaise,
       });
       sessionStorage.removeItem(token);
       refreshCart();
@@ -192,17 +212,23 @@ export default function Checkout() {
             </section>
             <section className="checkout-panel">
               <h2>03 / Payment</h2>
-              {["COD", "ONLINE"].map((m) => (
-                <label key={m} className="checkout-option">
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={method === m}
-                    onChange={() => setMethod(m)}
-                  />
-                  {m === "COD" ? "Cash on delivery" : "Razorpay · Test mode"}
-                </label>
-              ))}
+              <StoreCredit
+                summary={summary}
+                busy={busy}
+                apply={(selected) => apply(summary.code, selected)}
+              />
+              {summary.outstanding > 0 &&
+                ["COD", "ONLINE"].map((m) => (
+                  <label key={m} className="checkout-option">
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={method === m}
+                      onChange={() => setMethod(m)}
+                    />
+                    {m === "COD" ? "Cash on delivery" : "Razorpay · Test mode"}
+                  </label>
+                ))}
             </section>
           </div>
           <Summary summary={summary}>
@@ -215,9 +241,9 @@ export default function Checkout() {
             >
               {busy
                 ? "Please wait…"
-                : method === "COD"
+                : method === "COD" || summary.outstanding === 0
                   ? "Place order"
-                  : "Pay " + inr(summary.total)}
+                  : "Pay " + inr(summary.outstanding / 100)}
             </button>
           </Summary>
         </div>
