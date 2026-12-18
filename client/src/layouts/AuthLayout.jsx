@@ -10,6 +10,7 @@ function AuthLayout() {
   const timerRef = useRef(null);
 
   const hideAuthTabs = [
+    "/admin/login","/admin/reset-password","/admin/forgot-password",
     "/verify-otp",
     "/forgot-password",
     "/reset-password",
@@ -20,17 +21,14 @@ function AuthLayout() {
     location.pathname === "/verify-otp";
 
   const [isFading, setIsFading] = useState(false);
-  const [slideToRegister, setSlideToRegister] = useState(isRegister);
+  const [targetRegister,setSlideToRegister]=useState(isRegister);
+  const slideToRegister=isFading?targetRegister:isRegister;
 
   useEffect(() => {
     return () => clearTimeout(timerRef.current);
   }, []);
 
-  useEffect(() => {
-    if (!isFading) {
-      setSlideToRegister(isRegister);
-    }
-  }, [isRegister, isFading]);
+
 
   const switchPage = (path) => {
     if (location.pathname === path || isFading) return;
@@ -41,7 +39,7 @@ function AuthLayout() {
 
     // Switch the form after it fades out
     timerRef.current = setTimeout(() => {
-      navigate(path);
+      navigate(path, { state: location.state });
       setIsFading(false);
     }, 300);
   };

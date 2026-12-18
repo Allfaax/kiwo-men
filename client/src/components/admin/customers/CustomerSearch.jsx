@@ -2,7 +2,7 @@ function CustomerSearch({ search, onSearchChange }) {
   return (
     <div className="customer-search">
       <input
-        type="text"
+        type="search" aria-label="Search customers"
         placeholder="Search by name or email..."
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}

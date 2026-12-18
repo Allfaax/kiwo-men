@@ -104,6 +104,7 @@ const updateProductController = async (req, res, next) => {
     const product = await updateProduct(
       req.params.productId,
       {
+        admin: req.user._id,
         productData: req.body,
 
         imageBuffers: (req.files || []).map(

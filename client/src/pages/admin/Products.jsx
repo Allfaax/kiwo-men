@@ -1,4 +1,8 @@
+import Modal from "../../components/Modal";
+import {ask} from "../../utils/confirm";
+import {feedback as notify} from "../../utils/notify";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
   getProducts,
@@ -32,7 +36,8 @@ function Products() {
   // Create / Edit Product State
   // ------------------------------------
 
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [params] = useSearchParams();
+  const [showCreateForm, setShowCreateForm] = useState(params.get("create") === "1");
   const [editingProduct, setEditingProduct] = useState(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -178,6 +183,7 @@ function Products() {
       setFormError("");
 
       await createProduct(productData);
+      notify.success("Product changes saved.");
 
       setShowCreateForm(false);
       setEditingProduct(null);
@@ -218,6 +224,7 @@ function Products() {
       setFormError("");
 
       await updateProduct(editingProduct._id, productData);
+      notify.success("Product changes saved.");
 
       setShowCreateForm(false);
       setEditingProduct(null);
@@ -235,7 +242,7 @@ function Products() {
   // ------------------------------------
 
   const handleDeleteProduct = async (productId) => {
-    const confirmed = window.confirm(
+    const confirmed = await ask(
       "Are you sure you want to delete this product?"
     );
 
@@ -246,6 +253,7 @@ function Products() {
       setDeletingProductId(productId);
 
       await deleteProduct(productId);
+      notify.success("Product changes saved.");
 
       // Close the edit form if this product is currently being edited.
       if (editingProduct?._id === productId) {
@@ -274,7 +282,7 @@ function Products() {
     const nextStatus = !product.isPublished;
     const action = nextStatus ? "publish" : "unpublish";
 
-    const confirmed = window.confirm(
+    const confirmed = await ask(
       `Are you sure you want to ${action} "${product.name}"?`
     );
 
@@ -285,8 +293,9 @@ function Products() {
       setUpdatingPublicationId(product._id);
 
       await updateProduct(product._id, {
-        isPublished: nextStatus,
+        isPublished: nextStatus, expectedVersion:product.__v,
       });
+      notify.success("Product changes saved.");
 
       setRefreshKey((previous) => previous + 1);
     } catch (error) {
@@ -323,8 +332,7 @@ function Products() {
       </div>
 
       {/* Create / Edit Product Form */}
-      {showCreateForm && (
-        <section className="product-form-panel">
+      {showCreateForm && (<Modal wide label="Product details" busy={submitting} onClose={()=>{setShowCreateForm(false);setEditingProduct(null);setFormError("")}}>{close=>(<section className="product-form-panel">
           <div className="product-form-heading">
             <h2>{editingProduct ? "Edit Product" : "Create Product"}</h2>
           </div>
@@ -342,14 +350,10 @@ function Products() {
                 ? handleUpdateProduct
                 : handleCreateProduct
             }
-            onCancel={() => {
-              setShowCreateForm(false);
-              setEditingProduct(null);
-              setFormError("");
-            }}
+            onCancel={close}
             submitting={submitting}
           />
-        </section>
+        </section>)}</Modal>
       )}
 
       {/* Total Product Count */}

@@ -1,3 +1,4 @@
+import { sessionFetch } from "./sessionFetch";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -8,7 +9,7 @@ const API_URL = "http://localhost:5000/api";
 
 export const getCart = async () => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/cart`,
     {
       method: "GET",
@@ -46,7 +47,7 @@ export const addCartItem = async ({
   quantity = 1,
 }) => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/cart/items`,
     {
       method: "POST",
@@ -93,7 +94,7 @@ export const updateCartItem = async (
   quantity
 ) => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/cart/items/${encodeURIComponent(itemId)}`,
     {
       method: "PATCH",
@@ -135,7 +136,7 @@ export const updateCartItem = async (
 
 export const removeCartItem = async (itemId) => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/cart/items/${encodeURIComponent(itemId)}`,
     {
       method: "DELETE",

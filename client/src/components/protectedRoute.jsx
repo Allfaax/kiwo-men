@@ -64,7 +64,7 @@ function ProtectedRoute({ allowedRoles }) {
 
       <Navigate
 
-        to="/login"
+        to={allowedRoles?.includes("admin")?"/admin/login":"/login"}
 
         replace
 

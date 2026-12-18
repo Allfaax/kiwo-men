@@ -2,9 +2,12 @@ const User =  require("../models/user.model");
 
 const requireAuth = async (req, res, next) => {
   try {
+    res.set("Cache-Control", "private, no-store");
+    const invalidate = () => res.set("X-Invalid-Session", req.sessionRole || "customer");
     const userId = req.session?.userId;
 
     if (!userId) {
+      invalidate();
       return res.status(401).json({
         success: false,
         message: "Authentication required",
@@ -13,12 +16,13 @@ const requireAuth = async (req, res, next) => {
 
     const user = await User.findById(userId);
 
-    // Check whether the account still exists first.
-    if (!user || user.isBlocked) {
+    const revoked = user && req.session.sessionVersion !== (user.sessionVersion ?? 0);
+    if (!user || revoked || user.isBlocked || (req.sessionRole && user.role !== req.sessionRole)) {
+      invalidate();
       return req.session.destroy((err) => {
         if (err) return next(err);
 
-        res.clearCookie("kiwo.sid");
+        if (req.sessionCookie) res.clearCookie(req.sessionCookie,{path:"/",httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production"});
 
         return res.status(401).json({
           success: false,
@@ -27,13 +31,8 @@ const requireAuth = async (req, res, next) => {
       });
     }
 
-    if (req.session.sessionVersion !== (user.sessionVersion ?? 0)) {
-      const error = new Error("Session expired. Please sign in again.");
-      error.statusCode = 401;
-      throw error;
-    }
-
     if (!user.isEmailVerified) {
+      invalidate();
       return res.status(403).json({
         success: false,
         message: "Email verification required",

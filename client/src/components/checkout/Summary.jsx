@@ -49,8 +49,8 @@ export default function Summary({ summary, children }) {
       {credit > 0 && (
         <p className="checkout-row">
           {summary.reservedPaise
-            ? "Wallet credit reserved"
-            : "Wallet credit applied"}
+            ? "Amount on Hold"
+            : "Wallet Amount Used"}
           <span>−{inr(credit / 100)}</span>
         </p>
       )}

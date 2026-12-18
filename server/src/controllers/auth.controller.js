@@ -20,8 +20,11 @@ const register = async (req,res) => {
 
 
 const login = async (req,res,next) => {
-  const user = await loginCustomer(req.body);
+  const user = await loginCustomer(req.body,req.sessionRole);
 
+  return startSession(req,res,next,user);
+};
+function startSession(req,res,next,user){
   req.session.regenerate((err) => {
     if(err) return next(err);
 
@@ -50,7 +53,7 @@ const logout = (req,res,next) => {
   req.session.destroy((err) => {
     if(err) return next(err);
 
-    res.clearCookie("kiwo.sid", {
+    res.clearCookie(req.sessionCookie, {
       httpOnly : true,
       secure : process.env.NODE_ENV === "production",
       sameSite : "lax",
@@ -65,7 +68,8 @@ const logout = (req,res,next) => {
 };
 
 
-const getMe = (req, res) => {
+const getMe = async (req, res) => {
+ const identity=await require("../models/user.model").findById(req.user._id).select("+passwordHash +googleSubject").lean();
   res.status(200).json({
     success: true,
     data: {
@@ -73,7 +77,7 @@ const getMe = (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
-      profileImageUrl: req.user.profileImageUrl,
+      profileImageUrl: req.user.profileImageUrl,hasPassword:!!identity?.passwordHash,googleLinked:!!identity?.googleSubject,
     },
   });
 };
@@ -121,7 +125,7 @@ const verifyOtp = async (req, res, next) => {
 
 const requestPasswordReset = async (req, res, next) => {
   try {
-    const result = await forgotPassword(req.body.email);
+    const result = await forgotPassword(req.body.email,req.sessionRole);
 
     res.status(200).json(result);
   } catch (error) {
@@ -138,7 +142,7 @@ const confirmPasswordReset = async (req, res, next) => {
     const result = await resetPassword(
       email,
       code,
-      newPassword
+      newPassword,req.sessionRole
     );
 
     req.session.regenerate((err) => {
@@ -163,7 +167,24 @@ const confirmPasswordReset = async (req, res, next) => {
 
 
 
-module.exports = {
+function googleConfig(req,res,next){
+ res.set("Cache-Control","no-store");
+ const clientId=process.env.GOOGLE_CLIENT_ID;
+ if(!clientId)return res.json({enabled:false});
+ const nonce=require("node:crypto").randomBytes(32).toString("base64url");
+ req.session.google={nonce,expires:Date.now()+600000};
+ req.session.save((err)=>{
+  if(err)return next(err);
+  res.json({enabled:true,clientId,nonce});
+ });
+}
+const googleLogin=async(req,res,next)=>{
+ const challenge=req.session.google;
+ delete req.session.google;
+ const user=await require("../services/google.service").authenticate(req.body.credential,challenge,req.user,req.body.password);
+ return startSession(req,res,next,user);
+};
+module.exports = {startSession,googleConfig,googleLogin,
   register,
   login,
   logout,

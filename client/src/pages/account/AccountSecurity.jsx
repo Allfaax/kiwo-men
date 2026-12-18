@@ -1,3 +1,6 @@
+import GoogleSignIn from "../../components/GoogleSignIn";
+import {feedback as notify} from "../../utils/notify";
+import Form from "../../components/Form";
 import { useState } from "react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -20,6 +23,7 @@ function PasswordInput({ id, label, name, value, onChange, visible, onToggle, au
         <input
           id={id}
           type={visible ? "text" : "password"}
+          placeholder={name === "confirmPassword" ? "Repeat your new password" : autoComplete === "new-password" ? "Enter a new password" : "Enter your current password"}
           name={name}
           value={value}
           onChange={onChange}
@@ -149,7 +153,7 @@ export default function AccountSecurity() {
 
       });
 
-      setPasswordSuccess("Your password has been updated.");
+      notify.success("Your password has been updated.");
 
       setPasswordForm({
 
@@ -195,7 +199,7 @@ export default function AccountSecurity() {
 
       setEmailStep("verify");
 
-      setEmailSuccess("A verification code was sent to your new email.");
+      notify.success("A verification code was sent to your new email.");
 
       setEmailForm((prev) => ({ ...prev, currentPassword: "" }));
 
@@ -233,7 +237,7 @@ export default function AccountSecurity() {
 
       }));
 
-      setEmailSuccess("Your email address has been updated.");
+      notify.success("Your email address has been updated.");
 
       setEmailStep("request");
 
@@ -259,6 +263,33 @@ export default function AccountSecurity() {
 
   };
 
+  if (user?.hasPassword === false) {
+    return (
+      <section className="account-profile-page">
+        <header className="profile-page-header">
+          <div>
+            <p className="account-eyebrow">ACCOUNT / SECURITY</p>
+            <h1>Account Security</h1>
+            <p className="account-subtitle">
+              Your account is authenticated with Google.
+            </p>
+          </div>
+        </header>
+        <div className="profile-card">
+          <div className="profile-card-heading">
+            <div>
+              <p className="profile-section-number">01 / GOOGLE SIGN-IN</p>
+              <h2>Managed by Google</h2>
+              <p>
+                This account uses Google sign-in. Manage your password and email
+                through your Google Account settings.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
 
     <section className="account-profile-page">
@@ -271,6 +302,7 @@ export default function AccountSecurity() {
 
           <h1>Account Security</h1>
 
+
           <p className="account-subtitle">
 
             Manage your password and email address.
@@ -282,22 +314,43 @@ export default function AccountSecurity() {
       </header>
 
       <div className="profile-card">
+        <div className="profile-card-heading">
+          <div>
+            <p className="profile-section-number">01 / GOOGLE SIGN-IN</p>
+            <h2>Google Account</h2>
+            <p>
+              {user?.googleLinked
+                ? "Use your linked account to sign in."
+                : "No Google account is linked to this email address."}
+            </p>
+          </div>
+        </div>
+        {user?.googleLinked ? (
+          <p className="account-inline-message success" role="status">
+            Google account linked.
+          </p>
+        ) : (
+          <GoogleSignIn link />
+        )}
+      </div>
+
+      <div className="profile-card">
 
         <div className="profile-card-heading">
 
           <div>
 
-            <p className="profile-section-number">01 / PASSWORD</p>
+            <p className="profile-section-number">02 / Password</p>
 
             <h2>Change Password</h2>
 
-            <p>Use a strong password to protect your account.</p>
+            <p>Use 8 to 72 characters and choose a different password.</p>
 
           </div>
 
         </div>
 
-        <form className="account-profile-form" onSubmit={handlePasswordSubmit}>
+        <Form className="account-profile-form" onSubmit={handlePasswordSubmit}>
 
           <PasswordInput id="security-current-password" label="CURRENT PASSWORD" name="currentPassword" value={passwordForm.currentPassword} onChange={handlePasswordChange} visible={visiblePasswords.currentPassword} onToggle={() => togglePassword("currentPassword")} autoComplete="current-password" />
 
@@ -335,7 +388,7 @@ export default function AccountSecurity() {
 
           </div>
 
-        </form>
+        </Form>
 
       </div>
 
@@ -345,7 +398,7 @@ export default function AccountSecurity() {
 
           <div>
 
-            <p className="profile-section-number">02 / EMAIL ADDRESS</p>
+            <p className="profile-section-number">03 / Email</p>
 
             <h2>Change Email</h2>
 
@@ -373,7 +426,7 @@ export default function AccountSecurity() {
 
         {emailStep === "request" ? (
 
-          <form className="account-profile-form" onSubmit={handleEmailRequest}>
+          <Form className="account-profile-form" onSubmit={handleEmailRequest}>
 
             <div className="account-form-field">
 
@@ -381,7 +434,7 @@ export default function AccountSecurity() {
 
               <input
 
-                id="security-new-email"
+                id="security-new-email" placeholder="Enter your new email address"
 
                 type="email"
 
@@ -429,11 +482,11 @@ export default function AccountSecurity() {
 
             </div>
 
-          </form>
+          </Form>
 
         ) : (
 
-          <form className="account-profile-form" onSubmit={handleEmailVerify}>
+          <Form className="account-profile-form" onSubmit={handleEmailVerify}>
 
             <p className="account-subtitle">
 
@@ -447,7 +500,7 @@ export default function AccountSecurity() {
 
               <input
 
-                id="security-email-code"
+                id="security-email-code" placeholder="Enter the 6-digit code"
 
                 type="text"
 
@@ -525,7 +578,7 @@ export default function AccountSecurity() {
 
             </div>
 
-          </form>
+          </Form>
 
         )}
 

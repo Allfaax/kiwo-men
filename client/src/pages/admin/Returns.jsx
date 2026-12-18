@@ -56,7 +56,7 @@ export default function Returns() {
           <h1>{r.reference}</h1>
           <Status value={r.status} />
           <div className="order-card">
-            <p>{r.reason}</p>
+            <h2>Return reason</h2><p>{r.reason}</p>
             {r.items.map((i) => {
               const item = order.items.find((x) => x._id === i.line);
               return (

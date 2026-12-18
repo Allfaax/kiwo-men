@@ -20,13 +20,43 @@ const app = express();
 app.use(cors({
   origin: "http://localhost:5173",
   credentials: true,
+  exposedHeaders: ["X-Invalid-Session"],
 }));
 
 app.post("/api/checkout/webhook", express.raw({ type: "application/json" }),
   require("./controllers/user/payment.controller").webhook);
 app.use(express.json());
 
-app.use(sessionMiddleware);
+app.use((req,res,next)=>{
+ const origin=req.get("Origin");
+ if(!["GET","HEAD","OPTIONS"].includes(req.method)&&origin&&origin!=="http://localhost:5173")return res.status(403).json({message:"Invalid request origin."});
+ next();
+});
+const adminSession = sessionMiddleware("admin");
+const customerSession = sessionMiddleware("customer");
+const { loginLimiter } = require("./middlewares/authRateLimit.middleware");
+const { loginSchema } = require("./validators/auth.validator");
+const validate = require("./middlewares/validate.middleware");
+const { loginCustomer } = require("./services/auth.service");
+const { startSession } = require("./controllers/auth.controller");
+
+// The original shared sign-in accepts either account. Select a cookie only
+// after verifying the password and reading the role from MongoDB.
+app.post("/api/login", loginLimiter, validate(loginSchema), async (req, res, next) => {
+  const user = await loginCustomer(req.body);
+  const openSession = user.role === "admin" ? adminSession : customerSession;
+  openSession(req, res, err => {
+    if (err) return next(err);
+    return startSession(req, res, next, user);
+  });
+});
+app.use("/api/admin", adminSession);
+app.use("/api/admin/auth",authRoutes.admin);
+app.use("/api/admin",adminRoutes);
+const management = require("./routes/orders.routes");
+app.use("/api/admin", management.admin);
+app.use("/api/admin",(req,res)=>res.sendStatus(404));
+app.use(customerSession);
 
 
 // ------------------------------------
@@ -46,7 +76,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/admin", adminRoutes);
+
 
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
@@ -54,8 +84,6 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/checkout", require("./routes/checkout.routes"));
 app.use("/api/wishlist", wishlistRoutes);
-const management = require("./routes/orders.routes");
-app.use("/api/admin", management.admin);
 app.use("/api", management.customer);
 
 

@@ -1,4 +1,7 @@
-import { useRef } from "react";
+import Modal from "../Modal";
+import { ask } from "../../utils/confirm";
+import Form from "../../components/Form";
+import { useRef, useState } from "react";
 import { inr } from "../../services/checkout";
 const steps = {
   requested: ["review", "reject"],
@@ -8,6 +11,8 @@ const steps = {
 };
 
 export default function AdminActions({ order, request, submit, busy }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
   const submitting = useRef(false);
   const actions = request
     ? steps[request.status]
@@ -18,21 +23,24 @@ export default function AdminActions({ order, request, submit, busy }) {
     order.next === "delivered" &&
     order.method === "COD" &&
     order.outstanding > 0;
+  async function save(...args) {
+    const ok = await submit(...args);
+    if (ok) setOpen(false);
+    else setError("Unable to save. Review the order and try again.");
+  }
   async function send(e) {
     e.preventDefault();
     const action = e.nativeEvent.submitter?.value;
     if (busy || submitting.current || !actions.includes(action)) return;
     const form = new FormData(e.currentTarget);
     const note = form.get("note")?.trim() ?? "";
-    if (["complete", "reject"].includes(action) && !note)
-      return window.alert("Enter an inspection result or rejection reason.");
     const receiving = action === "receive";
     const prompt = receiving
       ? `Confirm that the returned products for ${request.reference} have arrived? This records receipt only. Credit and restocking follow inspection.`
       : `Confirm ${action.replaceAll("_", " ")} for ${(request || order).reference}?`;
-    if (!window.confirm(prompt)) return;
+    if (!(await ask(prompt))) return;
     if (!request)
-      return submit(
+      return save(
         "admin/orders/" + order._id + "/status",
         action === "cancelled"
           ? {
@@ -58,7 +66,7 @@ export default function AdminActions({ order, request, submit, busy }) {
           : {};
     submitting.current = true;
     try {
-      await submit(
+      await save(
         "admin/returns/" + request._id + "/" + action,
         body,
         "PATCH",
@@ -75,8 +83,8 @@ export default function AdminActions({ order, request, submit, busy }) {
       submitting.current = false;
     }
   }
-  return (
-    <form className="order-card" onSubmit={send} aria-busy={busy}>
+  const form = (
+    <Form className="order-card" onSubmit={send} aria-busy={busy}>
       <h2>{request ? "Return decision" : "Update order"}</h2>
       {collect && (
         <label>
@@ -99,17 +107,35 @@ export default function AdminActions({ order, request, submit, busy }) {
           </label>
         ))}
       {(!request || actions.includes("reject")) && (
-        <textarea
-          name="note"
-          placeholder={
-            request ? "Inspection result or rejection reason" : "Optional note"
-          }
-          maxLength={500}
-        />
+        <label>
+          {request ? "Inspection or rejection reason" : "Order note (optional)"}
+          <textarea
+            name="note"
+            placeholder={
+              request
+                ? "Inspection result or rejection reason"
+                : "Optional note"
+            }
+            maxLength={500}
+          />
+        </label>
       )}
+      {error && <p role="alert">{error}</p>}
       <div className="order-flex">
         {actions.map((action) => (
-          <button type="submit" disabled={busy} key={action} value={action}>
+          <button
+            className={
+              ["cancelled", "reject"].includes(action)
+                ? "admin-danger"
+                : action === "approve"
+                  ? "admin-positive"
+                  : "admin-primary"
+            }
+            type="submit"
+            disabled={busy}
+            key={action}
+            value={action}
+          >
             {action === "receive"
               ? busy
                 ? "Confirming receipt…"
@@ -120,6 +146,26 @@ export default function AdminActions({ order, request, submit, busy }) {
           </button>
         ))}
       </div>
-    </form>
+    </Form>
+  );
+  if (!request || request.status === "approved") return form;
+  return (
+    <>
+      <button className="order-primary" onClick={() => setOpen(true)}>
+        {request.status === "received"
+          ? "Inspect and restock"
+          : "Review return"}
+      </button>
+      {open && (
+        <Modal
+          className="orders-view"
+          label="Return decision"
+          busy={busy}
+          onClose={() => setOpen(false)}
+        >
+          {form}
+        </Modal>
+      )}
+    </>
   );
 }

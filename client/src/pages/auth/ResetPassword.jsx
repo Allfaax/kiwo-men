@@ -1,3 +1,5 @@
+import {feedback as notify} from "../../utils/notify";
+import Form from "../../components/Form";
 
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -7,7 +9,7 @@ import {
 } from "../../services/auth.services";
 import { useAuth } from "../../context/AuthContext";
 
-function ResetPassword() {
+function ResetPassword({admin=false}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { setUser } = useAuth();
@@ -59,17 +61,17 @@ function ResetPassword() {
         email,
         code: form.code,
         newPassword: form.newPassword,
-      });
+      },admin);
 
       // Backend creates the new authenticated session.
-      const result = await getCurrentUser();
+      const result = await getCurrentUser(admin);
 
       if (!result?.data) {
         throw new Error("Unable to retrieve your account");
       }
 
-      setUser(result.data);
-      navigate("/", { replace: true });
+      setUser(result.data);notify.success("Password reset.");
+      navigate(admin?"/admin":"/", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -78,7 +80,7 @@ function ResetPassword() {
   };
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <Form className="auth-form" onSubmit={handleSubmit}>
       <h1>RESET PASSWORD</h1>
 
       <p>
@@ -154,9 +156,9 @@ function ResetPassword() {
       </button>
 
       <p className="auth-switch">
-        Remember your password? <Link to="/login">Sign in</Link>
+        Remember your password? <Link to={admin?"/admin/login":"/login"}>Sign in</Link>
       </p>
-    </form>
+    </Form>
   );
 }
 

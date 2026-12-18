@@ -1,11 +1,7 @@
+import TestModeNotice from "../checkout/TestModeNotice";
+import { paymentMethods } from "../../utils/checkoutDisplay";
 import { inr } from "../../services/checkout";
 import Status from "./Status";
-
-const methods = {
-  COD: "Cash on delivery",
-  ONLINE: "Online payment",
-  WALLET: "Store credit",
-};
 
 export default function PaymentSummary({ order }) {
   const {
@@ -20,11 +16,11 @@ export default function PaymentSummary({ order }) {
   const split = redeemed > 0 && paidPaise > redeemed;
   const amounts = [
     [
-      method === "COD" ? "Cash collected" : "Online payment",
+      method === "COD" ? "Cash collected" : "Online Payment",
       split ? paidPaise - redeemed : 0,
     ],
-    ["Store credit redeemed", method === "WALLET" ? 0 : redeemed],
-    ["Store Credit on Hold", reservedPaise],
+    ["Wallet Amount Used", redeemed],
+    ["Amount on Hold", reservedPaise],
     ["Amount Due", outstanding],
     ["Refunded to Wallet", refunded],
   ];
@@ -33,7 +29,7 @@ export default function PaymentSummary({ order }) {
       <h2 className="order-pair">
         Payment <Status value={paymentState} />
       </h2>
-      <p>{methods[method] || method}</p>
+      <p>{paymentMethods[method] || method}</p>
       {amounts.map(
         ([label, amount]) =>
           amount > 0 && (
@@ -48,6 +44,7 @@ export default function PaymentSummary({ order }) {
           Total Paid <strong>{inr(paidPaise / 100)}</strong>
         </div>
       )}
+      <TestModeNotice />
     </section>
   );
 }

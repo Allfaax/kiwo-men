@@ -33,6 +33,9 @@ customer.get("/wallet", c.wallet);
 customer.get("/wallet/transactions", query(schemas.ledger), c.ledger);
 
 const admin = routes("admin");
+admin.get("/inventory", query(schemas.inventory), c.inventory);
+admin.get("/inventory/:id/history", query(schemas.movements), c.movements);
+admin.patch("/inventory/:id", validate(schemas.adjustment), c.adjustStock);
 admin.get("/orders", query(schemas.admin), c.list);
 admin.get("/orders/:id", c.details);
 admin.patch("/orders/:id/status", validate(schemas.status), c.status);

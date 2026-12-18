@@ -1,3 +1,5 @@
+import {feedback as notify} from "../../utils/notify";
+import Form from "../../components/Form";
 
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
@@ -70,7 +72,7 @@ const handleSubmit = async (e) => {
     }
 
     // Synchronize React state with the backend session.
-    setUser(result.data);
+    setUser(result.data);notify.success("Email verified.");
 
     // Navigate only after authentication state is updated.
     navigate("/", { replace: true });
@@ -105,7 +107,7 @@ const handleSubmit = async (e) => {
   };
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <Form className="auth-form" onSubmit={handleSubmit}>
       <h1>VERIFY EMAIL</h1>
 
       <p>
@@ -182,7 +184,7 @@ const handleSubmit = async (e) => {
       <p className="auth-switch">
         Already verified? <Link to="/login">Sign in</Link>
       </p>
-    </form>
+    </Form>
   );
 }
 

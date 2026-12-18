@@ -1,3 +1,4 @@
+import Form from "../../../components/Form";
 
 import { useState } from "react";
 
@@ -220,6 +221,7 @@ function ProductForm({
 }) {
 
   // Preserve the product version when the editor opens.
+  const [stockReason, setStockReason] = useState("");
 
   const [expectedVersion] = useState(
     product?.__v ?? null
@@ -621,13 +623,14 @@ function ProductForm({
     ? {
         removeImages,
         expectedVersion,
+        stockReason,
       }
     : {}),
 
     };
 
 
-    onSubmit(productData);
+    return onSubmit(productData);
 
   };
 
@@ -638,18 +641,18 @@ function ProductForm({
 
   return (
 
-    <form
+    <Form
       className="product-form"
       onSubmit={handleSubmit}
     >
 
 
-      {/* Product Name */}
+      <h3 className="admin-section-title">Product information</h3>
 
       <div className="product-form-field">
 
         <label htmlFor="product-name">
-          Product Name
+          Product Name *
         </label>
 
         <input
@@ -670,7 +673,7 @@ function ProductForm({
       <div className="product-form-field">
 
         <label htmlFor="product-description">
-          Product Description
+          Product Description (optional)
         </label>
 
         <textarea
@@ -693,7 +696,7 @@ function ProductForm({
 
         <div className="product-highlights-header">
 
-          <label>Product Highlights</label>
+          <label>Product Highlights (optional)</label>
 
           <span className="product-highlights-count">
             {highlights.length}/10
@@ -727,7 +730,7 @@ function ProductForm({
                     event.target.value
                   )
                 }
-                placeholder={`Highlight ${index + 1}`}
+                data-group="highlight" required placeholder={`Highlight ${index + 1}`}
                 maxLength={150}
                 disabled={submitting}
               />
@@ -771,12 +774,12 @@ function ProductForm({
       </div>
 
 
-      {/* Category */}
+      <h3 className="admin-section-title">Category and pricing</h3>
 
       <div className="product-form-field">
 
         <label htmlFor="product-category">
-          Category
+          Category *
         </label>
 
         <select
@@ -843,7 +846,7 @@ function ProductForm({
           <div className="product-form-field">
 
             <label htmlFor="product-price">
-              Original Price (₹)
+              Original Price (₹) *
             </label>
 
             <input
@@ -866,7 +869,7 @@ function ProductForm({
           <div className="product-form-field">
 
             <label htmlFor="product-stock">
-              Stock Quantity
+              Stock Quantity *
             </label>
 
             <input
@@ -878,7 +881,7 @@ function ProductForm({
               onChange={(event) =>
                 setStock(event.target.value)
               }
-              placeholder="Enter available stock"
+              placeholder="Available units"
               required
               disabled={submitting}
             />
@@ -895,7 +898,7 @@ function ProductForm({
       <div className="product-form-field">
 
         <label htmlFor="product-discount">
-          Discount Percentage (%)
+          Discount Percentage (%) *
         </label>
 
         <input
@@ -1027,6 +1030,13 @@ function ProductForm({
 
 
       {/* Product Images */}
+      {product && (
+        <label>
+          Reason for stock changes (required when quantities change)
+          <input value={stockReason} onChange={(e) => setStockReason(e.target.value)}
+            maxLength={500} disabled={submitting} placeholder="Physical inventory correction" />
+        </label>
+      )}
 
       <ProductImageUploader
 
@@ -1106,7 +1116,7 @@ function ProductForm({
 
       </div>
 
-    </form>
+    </Form>
 
   );
 

@@ -1,9 +1,10 @@
+import Form from "../../components/Form";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { forgotPassword } from "../../services/auth.services";
 
-function ForgotPassword() {
+function ForgotPassword({ admin = false }) {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -18,11 +19,11 @@ function ForgotPassword() {
     try {
       const normalizedEmail = email.trim().toLowerCase();
 
-      await forgotPassword(normalizedEmail);
+      await forgotPassword(normalizedEmail, admin);
 
       navigate(
-        `/reset-password?email=${encodeURIComponent(normalizedEmail)}`,
-        { replace: true }
+        `${admin ? "/admin" : ""}/reset-password?email=${encodeURIComponent(normalizedEmail)}`,
+        { replace: true },
       );
     } catch (err) {
       setError(err.message);
@@ -32,11 +33,9 @@ function ForgotPassword() {
   };
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <Form className="auth-form" onSubmit={handleSubmit}>
       <h1>FORGOT PASSWORD</h1>
-      <p>
-        Enter your email address to request a password reset code.
-      </p>
+      <p>Enter your email address to request a password reset code.</p>
 
       <label htmlFor="forgot-email">EMAIL ADDRESS</label>
       <input
@@ -55,20 +54,16 @@ function ForgotPassword() {
         </p>
       )}
 
-      <button
-        type="submit"
-        className="auth-submit"
-        disabled={loading}
-      >
+      <button type="submit" className="auth-submit" disabled={loading}>
         {loading ? "SENDING..." : "CONTINUE →"}
       </button>
 
       <p className="auth-switch">
-        Remember your password? <Link to="/login">Sign in</Link>
+        Remember your password?{" "}
+        <Link to={admin ? "/admin/login" : "/login"}>Sign in</Link>
       </p>
-    </form>
+    </Form>
   );
 }
 
 export default ForgotPassword;
-  

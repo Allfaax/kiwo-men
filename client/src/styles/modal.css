@@ -1,0 +1,97 @@
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.kiwo-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: clamp(18px, 3vw, 34px);
+  border-radius: 14px;
+  background: #151517;
+  color: #fafafa;
+  width: min(94vw, 620px);
+  max-width: 94vw;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #38383d;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.kiwo-modal * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.kiwo-modal::backdrop {
+  background: #000c;
+}
+.kiwo-modal.modal-wide {
+  width: min(96vw, 1050px);
+}
+.kiwo-modal.modal-confirm {
+  width: min(92vw, 420px);
+}
+.kiwo-modal h2 {
+  font:
+    400 16px/1.6 Michroma,
+    sans-serif;
+  margin: 0 38px 18px 0;
+}
+.kiwo-modal p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.modal-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+.modal-buttons button,
+.kiwo-modal .modal-close {
+  background: #19191b;
+  color: #eee;
+  border: 1px solid #49494e;
+  border-radius: 7px;
+  padding: 12px;
+  cursor: pointer;
+  flex: 1;
+}
+.modal-buttons button:last-child {
+  background: white;
+  color: #111;
+}
+.kiwo-modal .modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 23px;
+  z-index: 1;
+}
+.kiwo-modal :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.kiwo-modal .order-card,
+.kiwo-modal .profile-card,
+.kiwo-modal .product-form-panel,
+.kiwo-modal .category-form-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.kiwo-modal input,
+.kiwo-modal select,
+.kiwo-modal textarea {
+  max-width: 100%;
+}
+.Toastify__toast-theme--dark {
+  background: #19191d;
+  border: 1px solid #37373b;
+  color: #fff;
+  font-size: 14px;
+}

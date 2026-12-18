@@ -1,3 +1,4 @@
+import { paymentMethods } from "../../utils/checkoutDisplay";
 import { Link } from "react-router-dom";
 import useAccountTitle from "../../hooks/useAccountTitle";
 import Records from "../../components/orders/Records";
@@ -36,8 +37,13 @@ export default function AccountOrders({ admin = false }) {
     });
   return (
     <Records
-      title={admin ? "Orders" : "My orders"}
+      title={admin ? "Orders" : "My Orders"}
       search={admin ? "Order, customer or email" : "Order or product"}
+      emptyMessage={
+        admin
+          ? undefined
+          : "No orders to show. Try a different search or reset your filters."
+      }
       path={admin ? "admin/orders" : "orders"}
       filters={filters}
     >
@@ -49,7 +55,15 @@ export default function AccountOrders({ admin = false }) {
               <strong>{o.reference}</strong>
               <p>
                 {new Date(o.createdAt).toLocaleDateString("en-IN")} ·{" "}
-                {o.items.map((i) => i.name).join(", ")}
+                {o.items
+                  .map((i) =>
+                    admin
+                      ? i.name
+                      : [i.name, i.attributes?.map((a) => a.value).join(" / ")]
+                          .filter(Boolean)
+                          .join(" · "),
+                  )
+                  .join(", ")}
               </p>
               {admin && (
                 <p>
@@ -57,7 +71,7 @@ export default function AccountOrders({ admin = false }) {
                 </p>
               )}
               <Status value={o.status} /> <Status value={o.paymentState} />{" "}
-              {o.method}
+              {admin ? o.method : paymentMethods[o.method] || o.method}
             </div>
             <strong>{o.total == null ? "Review" : inr(o.total)}</strong>
             <Link to={(admin ? "/admin" : "/account") + "/orders/" + o._id}>

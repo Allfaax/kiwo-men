@@ -284,31 +284,6 @@
   background: repeating-linear-gradient(#19191b 0 70px, transparent 70px 88px);
   padding: 20px;
 }
-@media (max-width: 768px) {
-  .admin-layout:has(.orders-view) {
-    display: block;
-  }
-  .admin-layout:has(.orders-view) .admin-sidebar {
-    position: static;
-    width: 100%;
-    min-height: 0;
-    padding: 12px;
-  }
-  .admin-layout:has(.orders-view) .admin-navigation {
-    display: flex;
-    flex-direction: row;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-  .admin-layout:has(.orders-view) .admin-main {
-    margin-left: 0;
-    width: 100%;
-  }
-  .admin-layout:has(.orders-view) .admin-brand,
-  .admin-layout:has(.orders-view) .admin-sidebar-footer {
-    display: none;
-  }
-}
 @media (max-width: 620px) {
   .order-filters > * {
     flex: 1 1 120px;

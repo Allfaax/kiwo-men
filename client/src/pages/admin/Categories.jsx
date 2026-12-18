@@ -1,3 +1,6 @@
+import Modal from "../../components/Modal";
+import {ask} from "../../utils/confirm";
+import {feedback as notify} from "../../utils/notify";
 
 import { useEffect, useState } from "react";
 
@@ -87,7 +90,7 @@ const handleSaveCategory = async ({ name, thumbnail }) => {
       });
     }
 
-    setShowCreateForm(false);
+    notify.success("Category saved.");setShowCreateForm(false);
     setEditingCategory(null);
 
     setSearch("");
@@ -108,7 +111,7 @@ const handleEdit = (category) => {
 };
 
 const handleDelete = async (categoryId) => {
-  const confirmed = window.confirm(
+  const confirmed = await ask(
     "Are you sure you want to delete this category?"
   );
 
@@ -118,7 +121,7 @@ const handleDelete = async (categoryId) => {
     setDeleteError("");
     setDeletingCategoryId(categoryId);
 
-    await deleteCategory(categoryId);
+    await deleteCategory(categoryId);notify.success("Category deleted.");
 
     // If this was the only category on the current page,
     // move to the previous page.
@@ -155,8 +158,7 @@ const handleDelete = async (categoryId) => {
         </button>
       </div>
 
-    {showCreateForm && (
-      <section className="category-form-panel">
+    {showCreateForm && (<Modal  label="Category details" busy={submitting} onClose={()=>{setShowCreateForm(false);setEditingCategory(null);setFormError("")}}>{close=>(<section className="category-form-panel">
         <div className="category-form-heading">
           <h2>
             {editingCategory ? "Edit Category" : "Create Category"}
@@ -171,14 +173,10 @@ const handleDelete = async (categoryId) => {
           key={editingCategory?._id || "create"}
           category={editingCategory}
           onSubmit={handleSaveCategory}
-          onCancel={() => {
-            setShowCreateForm(false);
-            setEditingCategory(null);
-            setFormError("");
-          }}
+          onCancel={close}
           submitting={submitting}
         />
-      </section>
+      </section>)}</Modal>
     )}
 
       {/* Category Count */}

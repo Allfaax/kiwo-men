@@ -1,5 +1,7 @@
+import {feedback as notify} from "../../utils/notify";
+import Form from "../../components/Form";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
   updateProfile,
@@ -19,9 +21,7 @@ export default function AccountProfile() {
   const [profileError, setProfileError] = useState("");
   const [profileSuccess, setProfileSuccess] = useState("");
 
-  useEffect(() => {
-    setName(user?.name || "");
-  }, [user?.name]);
+
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -40,7 +40,7 @@ export default function AccountProfile() {
         ...result.data,
       }));
 
-      setProfileSuccess("Your details have been updated.");
+      setName(name.trim());notify.success("Your details have been updated.");
     } catch (err) {
       setProfileError(err.message);
     } finally {
@@ -77,7 +77,7 @@ export default function AccountProfile() {
         profileImageUrl: result.data.profileImageUrl,
       }));
 
-      setPhotoSuccess("Profile photo updated successfully.");
+      notify.success("Profile photo updated successfully.");
     } catch (err) {
       setPhotoError(err.message);
     } finally {
@@ -104,9 +104,9 @@ export default function AccountProfile() {
       <div className="profile-card">
         <div className="profile-card-heading">
           <div>
-            <p className="profile-section-number">01 / PROFILE IMAGE</p>
+            <p className="profile-section-number">01 / Profile</p>
             <h2>Your Photo</h2>
-            <p>Personalize your account with a profile image.</p>
+            <p>Choose a photo for your account.</p>
           </div>
         </div>
 
@@ -174,15 +174,15 @@ export default function AccountProfile() {
       <div className="profile-card">
         <div className="profile-card-heading">
           <div>
-            <p className="profile-section-number">02 / PERSONAL INFORMATION</p>
+            <p className="profile-section-number">02 / Details</p>
             <h2>Personal Details</h2>
             <p>Keep your information accurate and up to date.</p>
           </div>
         </div>
 
-        <form onSubmit={handleSave} className="account-profile-form">
+        <Form onSubmit={handleSave} className="account-profile-form">
           <div className="account-form-field">
-            <label htmlFor="profile-name">FULL NAME</label>
+            <label htmlFor="profile-name">Full name</label>
             <input
               id="profile-name"
               type="text"
@@ -201,7 +201,7 @@ export default function AccountProfile() {
           </div>
 
           <div className="account-form-field">
-            <label htmlFor="profile-email">EMAIL ADDRESS</label>
+            <label htmlFor="profile-email">Email address</label>
             <input
               id="profile-email"
               type="email"
@@ -228,8 +228,6 @@ export default function AccountProfile() {
           </div>
 
           <div className="profile-form-footer">
-            <p>Changes to your personal details are saved securely.</p>
-
             <button
               type="submit"
               className="account-primary-button"
@@ -238,7 +236,7 @@ export default function AccountProfile() {
               {saving ? "SAVING..." : "SAVE CHANGES"}
             </button>
           </div>
-        </form>
+        </Form>
       </div>
     </section>
   );

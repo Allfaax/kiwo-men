@@ -49,7 +49,7 @@ router.post(
 
 
 router.post("/logout",logout);
-router.get("/me",requireAuth,getMe);
+router.get("/me",requireAuth,authorize("customer"),getMe);
 
 
 router.post(
@@ -83,4 +83,17 @@ router.post(
 );
 
 
+const {googleLogin,googleConfig}=require("../controllers/auth.controller");
+const {z}=require("zod");
+const google=z.strictObject({credential:z.string().min(1).max(10000)});
+router.get("/google/config",googleConfig);
+router.post("/google",loginLimiter,validate(google),googleLogin);
+router.post("/google/link",requireAuth,authorize("customer"),loginLimiter,validate(google.extend({password:z.string().min(1)})),googleLogin);
+const admin = express.Router();
+admin.post("/login",loginLimiter,validate(loginSchema),login);
+admin.post("/forgot-password",authRequestLimiter,validate(forgotPasswordSchema),requestPasswordReset);
+admin.post("/reset-password",otpAttemptLimiter,validate(resetPasswordSchema),confirmPasswordReset);
+admin.post("/logout",logout);
+admin.get("/me",requireAuth,authorize("admin"),getMe);
 module.exports = router;
+module.exports.admin = admin;

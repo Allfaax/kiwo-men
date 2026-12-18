@@ -11,7 +11,7 @@ const {
   paise,
   payable,
 } = require("../utils/order");
-const Product = require("../models/product.model");
+const stock = require("./inventory.service");
 const Coupon = require("../models/coupon.model");
 const Payment = require("../models/payment.model");
 const ReturnRequest = require("../models/returnRequest.model");
@@ -44,7 +44,14 @@ function select(o, input, state) {
   });
 }
 
-async function restore(o, entry, amount, session, releaseHold = false) {
+async function restore(
+  o,
+  entry,
+  amount,
+  session,
+  movement,
+  releaseHold = false,
+) {
   if (!amount) return;
   const item = o.items.find((i) => String(i._id) === entry.line);
   const q = {
@@ -61,8 +68,8 @@ async function restore(o, entry, amount, session, releaseHold = false) {
     inc.checkoutHolds = -1;
     q.checkoutHolds = { $gt: 0 };
   }
-  const result = await Product.updateOne(q, { $inc: inc }, { session });
-  if (!result.modifiedCount) {
+  const changed = await stock.move(session, q, inc, item.variantId, movement);
+  if (!changed) {
     entry.exception =
       "Review inventory for " +
       entry.name +
@@ -124,7 +131,20 @@ async function cancel(id, user, input, actor = user) {
     const items = select(o, input, "cancelled");
     const full = o.items.every((i) => !remaining(i).length);
     for (const item of items)
-      await restore(o, item, item.quantity, session, pending);
+      await restore(
+        o,
+        item,
+        item.quantity,
+        session,
+        {
+          type: "cancellation",
+          reference: o.reference,
+          admin: user ? undefined : actor,
+          reason: input.reason?.trim() || "Order cancellation",
+          operation: ["cancel", o._id, input.key, item.line].join(":"),
+        },
+        pending,
+      );
     const amount = items.reduce(
       (sum, i) => sum + i.credit,
       full ? paise(o.shipping) : 0,
@@ -316,7 +336,13 @@ async function processReturn(id, action, input, actor) {
           if (!Number.isInteger(qty) || qty < 0 || qty > entry.quantity)
             fail("Choose a valid restock quantity for each line.");
           entry.restock = qty;
-          await restore(o, entry, qty, session);
+          await restore(o, entry, qty, session, {
+            type: "restock",
+            reference: r.reference,
+            admin: actor,
+            reason: input.inspection,
+            operation: ["return", r._id, entry.line].join(":"),
+          });
         }
       }
       if (action === "complete") {

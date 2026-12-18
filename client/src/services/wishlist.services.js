@@ -1,3 +1,4 @@
+import { sessionFetch } from "./sessionFetch";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -8,7 +9,7 @@ const API_URL = "http://localhost:5000/api";
 
 export const getWishlist = async () => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/wishlist`,
     {
       method: "GET",
@@ -42,7 +43,7 @@ export const getWishlist = async () => {
 
 export const addWishlistItem = async (productId) => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/wishlist/items`,
     {
       method: "POST",
@@ -84,7 +85,7 @@ export const addWishlistItem = async (productId) => {
 
 export const removeWishlistItem = async (productId) => {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/wishlist/items/${encodeURIComponent(productId)}`,
     {
       method: "DELETE",

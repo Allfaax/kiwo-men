@@ -1,3 +1,5 @@
+import Recovery from "../../components/checkout/Recovery";
+import { checkoutMessage } from "../../utils/checkoutDisplay";
 import { useState } from "react";
 import useAccountTitle from "../../hooks/useAccountTitle";
 import { Link, useParams } from "react-router-dom";
@@ -12,7 +14,22 @@ export default function OrderDetails({ admin = false }) {
   const [action, setAction] = useState("");
   const path = (admin ? "admin/" : "") + "orders/" + id;
   return (
-    <Resource path={path}>
+    <Resource
+      path={path}
+      renderError={
+        admin
+          ? undefined
+          : (error, retry) => (
+              <Recovery
+                title="Order details unavailable"
+                message={checkoutMessage(error)}
+                retry={retry}
+              >
+                <Link to="/account/orders">All orders</Link>
+              </Recovery>
+            )
+      }
+    >
       {(order, submit, busy) => (
         <>
           <Link to={admin ? "/admin/orders" : "/account/orders"}>
@@ -42,7 +59,12 @@ export default function OrderDetails({ admin = false }) {
                 </a>
               )}
               {order.status === "pending" && (
-                <Link to={"/checkout/failure/" + id}>Resume payment</Link>
+                <Link
+                  className="account-outline-button"
+                  to={"/checkout/failure/" + id}
+                >
+                  View order status
+                </Link>
               )}
               {action && (
                 <Adjustment

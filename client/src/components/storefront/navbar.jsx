@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import {
   Link,
@@ -59,9 +59,7 @@ function Navbar() {
     location.pathname.startsWith("/products/");
 
 
-  const isAboutActive =
-    location.pathname === "/" &&
-    location.hash === "#about";
+  const isAboutActive=location.pathname==="/about";
 
 
   const isHomeActive =
@@ -138,26 +136,7 @@ function Navbar() {
     || "U";
 
 
-  useEffect(() => {
 
-    setAvatarError(false);
-
-  }, [profileImage]);
-
-
-  // ------------------------------------
-  // Close Mobile Menu On Navigation
-  // ------------------------------------
-
-  useEffect(() => {
-
-    setMenuOpen(false);
-
-  }, [
-    location.pathname,
-    location.search,
-    location.hash,
-  ]);
 
 
   // ------------------------------------
@@ -216,7 +195,7 @@ function Navbar() {
 
 
           <Link
-            to="/#collection"
+            to="/products"
             className={
               isCollectionActive ? "active" : ""
             }
@@ -234,7 +213,7 @@ function Navbar() {
 
 
           <Link
-            to="/#about"
+            to="/about"
             className={isAboutActive ? "active" : ""}
             aria-current={
               isAboutActive ? "location" : undefined
@@ -416,12 +395,12 @@ function Navbar() {
               onClick={closeMenu}
             >
 
-              {profileImage && !avatarError ? (
+              {profileImage && avatarError!==profileImage ? (
 
                 <img
                   src={profileImage}
                   alt={`${user.name || "User"} profile`}
-                  onError={() => setAvatarError(true)}
+                  onError={() => setAvatarError(profileImage)}
                 />
 
               ) : (

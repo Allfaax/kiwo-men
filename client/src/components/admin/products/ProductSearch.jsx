@@ -8,7 +8,7 @@ function ProductSearch({ search, onSearch }) {
     <div className="product-search">
 
       <input
-        type="text"
+        type="search" aria-label="Search products"
         placeholder="Search products by name or description..."
         value={search}
         onChange={(event) => onSearch(event.target.value)}

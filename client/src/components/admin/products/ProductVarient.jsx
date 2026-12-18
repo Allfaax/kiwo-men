@@ -354,7 +354,7 @@ function ProductVariants({
 
               <input
                 type="text"
-                value={option.name}
+                aria-label={`Option ${optionIndex+1} name`} data-group="option" required value={option.name}
                 onChange={(event) =>
                   handleOptionNameChange(
                     optionIndex,
@@ -393,7 +393,7 @@ function ProductVariants({
                         event.target.value
                       )
                     }
-                    placeholder="Enter option value"
+                    aria-label={`Value for option ${optionIndex+1}`} data-group={"value-"+option.name} required placeholder="Enter option value"
                     disabled={disabled}
                   />
 
@@ -496,7 +496,7 @@ function ProductVariants({
           </div>
 
 
-          <div className="product-variant-table-container">
+          <div className="product-variant-table-container" role="region" aria-label="Variant prices and stock" tabIndex={0}>
 
             <table className="product-variant-table">
 
@@ -525,7 +525,7 @@ function ProductVariants({
                         type="number"
                         min="0"
                         step="0.01"
-                        value={variant.price}
+                        aria-label={`Price for variant ${index+1}`} placeholder="Price" required value={variant.price}
                         onChange={(event) =>
                           handleVariantChange(
                             index,
@@ -542,7 +542,7 @@ function ProductVariants({
                         type="number"
                         min="0"
                         step="1"
-                        value={variant.stock}
+                        aria-label={`Stock for variant ${index+1}`} placeholder="Units" required value={variant.stock}
                         onChange={(event) =>
                           handleVariantChange(
                             index,

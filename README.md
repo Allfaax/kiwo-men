@@ -17,11 +17,9 @@ A premium men's accessories E-Commerce application built using the MERN stack.
 - Admin dashboard and user management
 - Product catalog and variants
 - Wishlist
-- Cart and checkout
+- Cart
 - Store-credit wallet
-- Coupons and offers
-- COD and Razorpay payments
-- Order and inventory management
+- Product discounts and stock management
 
 ## Project Structure
 

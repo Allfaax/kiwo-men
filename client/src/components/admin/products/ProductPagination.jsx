@@ -6,7 +6,7 @@ function ProductPagination({ pagination, onPageChange }) {
   const { currentPage, totalPages } = pagination;
 
   return (
-    <div className="product-pagination">
+    <div className="admin-product-pagination">
       <button
         type="button"
         onClick={() => onPageChange(currentPage - 1)}

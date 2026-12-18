@@ -79,9 +79,10 @@ const userSchema = new mongoose.Schema(
       trim : true,
     },
 
+    googleSubject: {type:String,select:false},
     passwordHash : {
       type : String,
-      required : true,
+      required(){return this.isNew&&!this.googleSubject},
       select : false,
     },
 
@@ -122,6 +123,8 @@ const userSchema = new mongoose.Schema(
 );
 
 
+userSchema.index({googleSubject:1},{unique:true,partialFilterExpression:{googleSubject:{$type:"string"}}});
+userSchema.index({ role: 1, createdAt: -1 });
 const User = mongoose.model("User",userSchema);
 
 

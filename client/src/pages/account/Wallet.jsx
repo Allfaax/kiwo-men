@@ -1,19 +1,20 @@
-﻿import { Link } from "react-router-dom";
+﻿import TestModeNotice from "../../components/checkout/TestModeNotice";
+import { Link } from "react-router-dom";
 import useAccountTitle from "../../hooks/useAccountTitle";
 import Records from "../../components/orders/Records";
 import Resource from "../../components/orders/Resource";
 import { inr } from "../../services/checkout";
 
 const labels = {
-  cancellation: "Cancellation credit",
-  return: "Return credit",
-  redemption: "Store credit redeemed",
-  reservation: "Credit reserved",
-  restoration: "Reservation released",
+  cancellation: "Cancellation Refund",
+  return: "Return Refund",
+  redemption: "Wallet Amount Used",
+  reservation: "Amount on Hold",
+  restoration: "Hold Released",
 };
 const descriptions = {
-  cancellation: "Credit added for cancelled items.",
-  return: "Credit added for your completed return.",
+  cancellation: "Refunded to Wallet.",
+  return: "Refunded to Wallet.",
   redemption: "Store credit used to pay for this order.",
   reservation: "Temporarily held while payment is pending.",
   restoration: "Previously held credit is available again.",
@@ -58,20 +59,22 @@ export default function Wallet() {
     <div className="wallet-view">
       <Resource path="wallet">
         {({ available, reserved }) => (
-          <section className="order-card">
-            <h2>My Wallet</h2>
-            <p>Available development store credit</p>
+          <section className="order-card wallet-summary">
+            <h1>My Wallet</h1>
+            <p>Available Wallet Balance</p>
             <strong className="wallet-balance">{inr(available / 100)}</strong>
             {reserved > 0 && (
               <p className="wallet-hold">
-                {inr(reserved / 100)} reserved for pending payment
+                Amount on Hold · {inr(reserved / 100)}
               </p>
             )}
           </section>
         )}
       </Resource>
+      <TestModeNotice />
       <Records
         title="Transaction history"
+        heading="h2"
         path="wallet/transactions"
         labels={labels}
         filters={{ type: Object.keys(labels) }}

@@ -24,9 +24,16 @@ const gateway = require("../src/config/razorpay");
 const schemas = require("../src/validators/checkout.validator");
 const { shipping } = require("../src/config/checkout");
 const category = new ObjectId();
+const Movement = require("../src/models/inventoryMovement.model");
+const movements = async (product) =>
+  (await Movement.find({ product }).sort("createdAt _id")).map((m) => [
+    m.type,
+    m.before,
+    m.after,
+  ]);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kiwo-mongo-"));
 const set = "kiwo" + crypto.randomBytes(5).toString("hex");
-let child,
+let fixtureUri, child,
   api,
   entity,
   calls = 0;
@@ -101,7 +108,8 @@ before(async () => {
   } finally {
     await client.close();
   }
-  await mongoose.connect(url + "?replicaSet=" + set);
+  fixtureUri = url + "?replicaSet=" + set;
+  await mongoose.connect(fixtureUri);
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   await Category.collection.insertOne({
     _id: category,
@@ -208,6 +216,238 @@ async function prepare(c, p, code, method = "COD", quantity = 1) {
     code,
   });
 }
+test("empty dashboard and admin logout invalidate the original session", async (t) => {
+  const express = require("express"),
+    session = require("express-session"),
+    app = express();
+  const { user } = await customer();
+  await User.updateOne({ _id: user }, { role: "admin" });
+  app.use(
+    session({
+      name: "kiwo.admin.sid",
+      secret: crypto.randomUUID(),
+      resave: false,
+      saveUninitialized: false,
+    }),
+  );
+  app.post("/fixture", (req, res) => {
+    req.session.userId = String(user);
+    req.session.sessionVersion = 0;
+    res.sendStatus(200);
+  });
+  app.use((req,res,next)=>{req.sessionCookie="kiwo.admin.sid";next()});
+  app.post("/logout", require("../src/controllers/auth.controller").logout);
+  app.use("/admin", require("../src/routes/admin.routes"));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+  const url = "http://127.0.0.1:" + server.address().port;
+  const cookie = (await fetch(url + "/fixture", { method: "POST" })).headers
+    .get("set-cookie")
+    .split(";")[0];
+  const read = () => fetch(url + "/admin/dashboard", { headers: { cookie } });
+  const initial = await read();
+  assert.equal(initial.status, 200);
+  const report = await initial.json();
+  assert.equal(report.metrics.orders, 0);
+  assert.equal(report.metrics.customers, 0);
+  assert.equal(report.current.stock.units, 0);
+  assert.deepEqual(report.current.returns, {});
+  const logout = await fetch(url + "/logout", {
+    method: "POST",
+    headers: { cookie },
+  });
+  assert.equal(logout.status, 200);
+  assert.match(logout.headers.get("set-cookie"), /^kiwo\.admin\.sid=;/);
+  assert.equal((await read()).status, 401);
+});
+
+test("one cookie jar isolates login, rotation, customer carts, logout and revocation",async t=>{
+const express=require("express"),app=express(),session=require("express-session"),sessions=require("../src/config/session"),routes=require("../src/routes/auth.routes");
+const password=crypto.randomUUID(),passwordHash=await require("bcrypt").hash(password,4);
+const users={};
+for(const role of ["customer","admin"])users[role]=await User.create({name:"Fixture",email:crypto.randomUUID()+"@example.org",passwordHash,isEmailVerified:true,role});
+process.env.SESSION_SECRET=crypto.randomUUID();
+app.use(express.json());
+app.use("/admin",sessions("admin",new session.MemoryStore()));
+app.use("/admin/auth",routes.admin);
+app.use("/admin",require("../src/routes/admin.routes"));
+app.use(sessions("customer",new session.MemoryStore()));
+app.use("/auth",routes);
+app.use("/cart",require("../src/routes/cart.routes"));
+app.use("/wishlist",require("../src/routes/wishlist.routes"));
+app.use(require("../src/middlewares/error.middleware"));
+const server=app.listen(0,"127.0.0.1");
+await new Promise(r=>server.once("listening",r));t.after(()=>server.close());
+const jar=new Map();
+async function call(path,body){
+ const res=await fetch("http://127.0.0.1:"+server.address().port+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",cookie:[...jar.values()].join("; ")},body:JSON.stringify(body)});
+ const cookie=res.headers.get("set-cookie");
+ if(cookie){assert.match(cookie,/HttpOnly/);assert.match(cookie,/SameSite=Lax/i);jar.set(cookie.split("=")[0],cookie.split(";")[0])}
+ return res;
+}
+const login=(path,role)=>call(path+"/login",{email:users[role].email,password});
+assert.equal((await login("/auth","admin")).status,401);
+assert.equal((await login("/admin/auth","customer")).status,401);
+assert.equal((await login("/auth","customer")).status,200);
+assert.equal((await call("/admin/dashboard")).status,401);
+const old=jar.get("kiwo.customer.sid");
+await login("/auth","customer");assert.notEqual(jar.get("kiwo.customer.sid"),old);
+assert.equal((await login("/admin/auth","admin")).status,200);
+for(const path of ["/cart","/wishlist","/admin/dashboard"])assert.equal((await call(path)).status,200);
+for(const path of ["/auth","/admin/auth"])assert.equal((await (await call(path+"/me")).json()).data.role,path==="/auth"?"customer":"admin");
+await call("/admin/auth/logout",{});assert.equal((await call("/auth/me")).status,200);
+await login("/admin/auth","admin");await call("/auth/logout",{});
+for(const path of ["/cart","/wishlist","/auth/me"])assert.equal((await call(path)).status,401);
+assert.equal((await call("/admin/auth/me")).status,200);
+await login("/auth","customer");
+await User.updateOne({_id:users.admin._id},{$inc:{sessionVersion:1}});
+assert.equal((await call("/admin/auth/me")).status,401);
+assert.equal((await call("/auth/me")).status,200);
+await User.updateOne({_id:users.customer._id},{isBlocked:true});
+assert.equal((await call("/auth/me")).status,401);
+});
+test("Google verifies claims, keeps customer identities separate and requires explicit password linking",async t=>{
+ const {authenticate}=require("../src/services/google.service");
+ const previous=process.env.GOOGLE_CLIENT_ID;
+ t.after(()=>{if(previous===undefined)delete process.env.GOOGLE_CLIENT_ID;else process.env.GOOGLE_CLIENT_ID=previous});
+ delete process.env.GOOGLE_CLIENT_ID;
+ const challenge={nonce:crypto.randomUUID(),expires:Date.now()+60000};
+ const base={aud:"fixture",iss:"https://accounts.google.com",sub:crypto.randomUUID(),name:"Fixture",email:crypto.randomUUID()+"@example.org",email_verified:true,nonce:challenge.nonce,exp:Date.now()/1000+120};
+ const sign=(data={},account,password)=>authenticate("mock",challenge,account,password,{verifyIdToken:async({audience})=>{assert.equal(audience,"fixture");return {getPayload:()=>({...base,...data})}}});
+ await assert.rejects(sign(),/unavailable/);
+ process.env.GOOGLE_CLIENT_ID="fixture";
+ for(const changes of [{aud:"wrong"},{iss:"wrong"},{exp:0},{nonce:"bad"},{email_verified:false},{sub:""},{name:""}])await assert.rejects(sign(changes));
+ await assert.rejects(authenticate("invalid",challenge,null,null,{verifyIdToken:async()=>{throw Error()}}),/verify/);
+ const first=await sign();assert.equal(first.role,"customer");assert.equal(first.passwordHash,undefined);
+ assert.equal((await sign()).id,first.id);
+ const auth=require("../src/services/auth.service");
+ await assert.rejects(auth.loginCustomer({email:first.email,password:"wrong"}),/Invalid/);
+ await assert.rejects(auth.resetPassword(first.email,"123456","newpassword"),/Invalid/);
+ await User.updateOne({_id:first._id},{isBlocked:true});await assert.rejects(sign(),/unavailable/);
+ const password=crypto.randomUUID();
+ const local=await User.create({email:crypto.randomUUID()+"@example.org",name:"Local",passwordHash:await require("bcrypt").hash(password,4),role:"customer",isEmailVerified:true});
+ const identity={sub:crypto.randomUUID(),email:local.email};
+ await assert.rejects(sign(identity),/existing/);
+ await assert.rejects(sign(identity,local,"wrong"),/password/);
+ assert.equal((await sign(identity,local,password)).id,local.id);
+ assert.equal((await sign(identity)).id,local.id);
+ await User.updateOne({_id:local._id},{role:"admin"});
+ await assert.rejects(sign(identity),/unavailable/);
+ await assert.rejects(sign({...identity,sub:"another"}),/existing/);
+});
+test("Mongo-backed shared login, invalidation, OTP, password recovery and Google sessions", async t => {
+  const { MongoStore } = require("connect-mongo");
+  const stores = new Set();
+  const get = MongoStore.prototype.get;
+  t.mock.method(MongoStore.prototype, "get", function (...args) {
+    stores.add(this);
+    return get.apply(this, args);
+  });
+  const previous = { ...process.env };
+  delete process.env.GOOGLE_CLIENT_ID;
+  process.env.SESSION_SECRET = crypto.randomUUID();
+  process.env.OTP_SECRET = crypto.randomUUID();
+  process.env.MONGO_URI = fixtureUri;
+  // The preceding HTTP fixture shares this process and loopback address.
+  await require("../src/middlewares/authRateLimit.middleware").loginLimiter.resetKey("127.0.0.1");
+  const server = require("../src/app").listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  t.after(async () => {
+    server.close();
+    await Promise.all([...stores].map(store => store.close()));
+    for (const key of ["MONGO_URI","OTP_SECRET","SESSION_SECRET","GOOGLE_CLIENT_ID"]) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  });
+  const jar = new Map();
+  async function call(path, body, expected = 200) {
+    const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/" + path, {
+      method: body ? "POST" : "GET",
+      headers: { cookie: [...jar.values()].join("; "), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const cookie = response.headers.get("set-cookie");
+    if (cookie) jar.set(cookie.split("=")[0], cookie.split(";")[0]);
+    assert.equal(response.status, expected, path + " returned " + response.status);
+    if (path.endsWith("/me")) {
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      if (expected === 401) assert.equal(response.headers.get("x-invalid-session"), path.startsWith("admin/") ? "admin" : "customer");
+    }
+    return response.json();
+  }
+  const password = crypto.randomUUID();
+  const passwordHash = await require("bcrypt").hash(password,4);
+  const create = (role, isEmailVerified = true) => User.create({
+    name:"Fixture", role, email:crypto.randomUUID()+"@example.org", passwordHash, isEmailVerified,
+  });
+  const customer = await create("customer"), admin = await create("admin");
+  const login = (user, path = "login") => call(path, {email:user.email,password});
+  assert.equal((await call("auth/google/config")).enabled, false);
+  await call("login", {email:admin.email,password:"incorrect"}, 401);
+  await login(customer);
+  await call("auth/me");
+  await login(admin);
+  for (let i=0;i<2;i++) {
+    assert.equal((await call("auth/me")).data.id, customer.id);
+    assert.equal((await call("admin/auth/me")).data.id, admin.id);
+  }
+  await call("cart");
+  await call("wishlist");
+  const collection = mongoose.connection.db.collection("customer_sessions");
+  const record = await collection.findOne({});
+  assert.equal(JSON.parse(record.session).userId, customer.id);
+  const store = [...stores].find(s => s.options.collectionName === "customer_sessions");
+  const stale = store.createSession({sessionID:record._id}, JSON.parse(record.session));
+  await collection.deleteOne({_id:record._id});
+  stale.google = {nonce:"old"};
+  await assert.rejects(new Promise((resolve,reject) => store.set(record._id,stale,err=>err?reject(err):resolve())), /expired/);
+  assert.equal(await collection.countDocuments({}),0);
+  for (const path of ["auth/me","cart","wishlist"]) await call(path,undefined,401);
+  await call("admin/auth/me");
+  await login(customer);
+  await collection.updateOne({},{$set:{expires:new Date(0)}});
+  await call("auth/me",undefined,401);
+  await login(customer);
+  await User.updateOne({_id:admin._id},{$inc:{sessionVersion:1}});
+  await call("admin/auth/me",undefined,401);
+  await call("auth/me");
+  await login(admin,"admin/auth/login");
+  await call("auth/logout",{});
+  await call("auth/me",undefined,401);
+  await call("admin/auth/me");
+  const unverified = await create("customer",false);
+  const code = "034569";
+  async function seedCode(user,purpose) {
+    await require("../src/models/otp.model").create({
+      userId:user._id, purpose, lastSentAt:new Date(), expiresAt:new Date(Date.now()+60000),
+      codeHash:require("../src/utils/otp.util").hashOtp(code,user.id,purpose),
+    });
+  }
+  await seedCode(unverified,"email_verification");
+  await call("auth/verify-otp",{email:unverified.email,code:"999999"},400);
+  await call("auth/verify-otp",{email:unverified.email,code});
+  assert.equal((await call("auth/me")).data.id,unverified.id);
+  await seedCode(unverified,"password_reset");
+  const newPassword=crypto.randomUUID();
+  await call("auth/reset-password",{email:unverified.email,code,newPassword});
+  await call("login",{email:unverified.email,password},401);
+  await call("login",{email:unverified.email,password:newPassword});
+  process.env.GOOGLE_CLIENT_ID="fixture";
+  const {nonce}=await call("auth/google/config");
+  const email=crypto.randomUUID()+"@example.org";
+  t.mock.method(require("google-auth-library").OAuth2Client.prototype,"verifyIdToken",async()=>({
+    getPayload:()=>({nonce,sub:crypto.randomUUID(),name:"Fixture",email,email_verified:true,
+      aud:"fixture",iss:"https://accounts.google.com",exp:Date.now()/1000+60}),
+  }));
+  await call("auth/google",{credential:"mock"});
+  assert.equal((await call("auth/me")).data.email,email);
+  await call("admin/auth/logout",{});
+  await call("admin/auth/me",undefined,401);
+  await call("auth/me");
+});
+
 test("legacy orders coexist with validated, unique checkout keys", async () => {
   const legacy = await Order.collection
     .find({ key: { $exists: false } })
@@ -442,6 +682,7 @@ test("online retry, signatures, amount, currency, webhook and callback race", as
   assert.equal((await Order.findById(id)).status, "confirmed");
   assert.equal((await Product.findById(p.productId)).stock, 4);
   assert.equal((await Coupon.findOne({ code: "ONLINE" })).used, 1);
+  assert.deepEqual(await movements(p.productId), [["allocation", 5, 4]]);
   assert.equal((await cart.getCart(c.user)).totalItems, 0);
 });
 test("expired holds release exactly once, late captures enter review", async () => {
@@ -465,6 +706,10 @@ test("expired holds release exactly once, late captures enter review", async () 
     currency: "INR",
   };
   assert.equal((await payments.check(c.user, id)).status, "review");
+  assert.deepEqual(await movements(p.productId), [
+    ["allocation", 5, 4],
+    ["release", 4, 5],
+  ]);
   assert.equal((await Product.findById(p.productId)).variants[0].stock, 5);
 });
 
@@ -838,6 +1083,10 @@ test("returns require delivery, reason, seven-day deadline, approval, receipt an
   assert.equal((await Coupon.findOne({ code: "RETURNS" })).used, 1);
   assert.equal((await Product.findById(c.productId)).stock, 4);
   assert.equal((await Returns.findById(r._id)).status, "completed");
+  assert.deepEqual(await movements(c.productId), [
+    ["allocation", 5, 3],
+    ["restock", 3, 4],
+  ]);
   assert.equal(await Ledger.countDocuments({ user: c.user }), 1);
   const d = await make();
   await deliver(d);
@@ -970,6 +1219,7 @@ async function ordersApi(t) {
     req.session = { userId: req.get("fixture"), sessionVersion: 0 };
     next();
   });
+  app.use("/admin", require("../src/routes/admin.routes"));
   app.use("/admin", routes.admin);
   app.use("/", routes.customer);
   app.use(require("../src/middlewares/error.middleware"));
@@ -987,6 +1237,402 @@ async function ordersApi(t) {
     });
 }
 
+test("admin inventory filters, boundaries, global totals, pagination and isolated variants", async (t) => {
+  const api = await ordersApi(t),
+    { user } = await customer();
+  const simple = await product(false, 6),
+    variable = await product(true, 5);
+  const extra = new ObjectId();
+  await Product.updateOne({ _id: simple.productId }, { name: "Audit B" });
+  await Product.updateOne(
+    { _id: variable.productId },
+    {
+      name: "Audit A",
+      $push: {
+        variants: {
+          _id: extra,
+          attributes: [{ name: "Size", value: "S" }],
+          stock: 0,
+          price: 100,
+        },
+      },
+    },
+  );
+  const path = "/admin/inventory";
+  const body = {
+    key: crypto.randomUUID(),
+    version: 0,
+    variant: variable.variantId,
+    type: "remove",
+    quantity: 4,
+    reason: "Damage",
+  };
+  await User.updateOne({ _id: user }, { isEmailVerified: true });
+  assert.equal((await api(path)).status, 401);
+  assert.equal((await api(path, user)).status, 403);
+  const url = path + "/" + variable.productId;
+  assert.equal((await api(url, user, body)).status, 403);
+  await User.updateOne({ _id: user }, { role: "admin" });
+  const list = async (query) => {
+    const r = await api(path + "?q=audit&" + query, user);
+    assert.equal(r.status, 200);
+    return r.json();
+  };
+  const first = await list("sort=low");
+  assert.deepEqual(
+    first.data.map((x) => x.stock),
+    [0, 5, 6],
+  );
+  assert.deepEqual(
+    first.data.map((x) => x.status),
+    ["out", "low", "in_stock"],
+  );
+  assert.equal(
+    first.summary.products,
+    await Product.countDocuments({ isDeleted: false }),
+  );
+  assert.equal(
+    first.summary.units,
+    (await Product.find({ isDeleted: false }).lean()).reduce(
+      (n, p) =>
+        n +
+        (p.hasVariants ? p.variants.reduce((a, b) => a + b.stock, 0) : p.stock),
+      0,
+    ),
+  );
+  assert.equal((await list("size=1&page=2&sort=high")).data[0].stock, 5);
+  assert.equal((await list("type=simple&category=" + category)).total, 1);
+  assert.equal(
+    (await list("type=variable&status=out")).data[0].variant,
+    String(extra),
+  );
+  assert.equal((await list("sort=reverse")).data[0].name, "Audit B");
+  assert.equal((await list("category=" + new ObjectId())).total, 0);
+  for (const change of [
+    { quantity: 6 },
+    { quantity: -1 },
+    { quantity: 0.5 },
+    { reason: " " },
+    { quantity: 0 },
+  ])
+    assert.equal((await api(url, user, { ...body, ...change })).status, 400);
+  assert.equal((await api(url, user, { ...body, variant: null })).status, 409);
+  const replies = await Promise.all([
+    api(url, user, body),
+    api(url, user, body),
+  ]);
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await list("status=low")).data[0].stock, 1);
+  const history = async (id) =>
+    await (await api(url + "/history?variant=" + id, user)).json();
+  const h = await history(variable.variantId);
+  assert.equal(h.total, 1);
+  assert.equal(h.data[0].admin, String(user));
+  assert.equal(h.data[0].change, -4);
+  assert.equal((await history(extra)).total, 0);
+  assert.equal(
+    (
+      await api(url, user, {
+        ...body,
+        key: crypto.randomUUID(),
+        variant: String(extra),
+        type: "add",
+      })
+    ).status,
+    409,
+  );
+});
+
+test("simple stock corrections, concurrent additions, catalog editing and storefront availability", async () => {
+  const inventory = require("../src/services/inventory.service");
+  const products = require("../src/services/product.services");
+  const { productId } = await product(false, 0);
+  await Product.updateOne({ _id: productId }, { name: "Physical count" });
+  const availability = async () =>
+    (
+      await products.getCustomerProducts({
+        page: 1,
+        limit: 10,
+        search: "Physical count",
+        sortBy: "createdAt",
+        sortOrder: "desc",
+      })
+    ).products[0].availability;
+  assert.equal(await availability(), "out_of_stock");
+  const adjustStock = (type, quantity, version) =>
+    inventory.adjust(productId, admin, {
+      type,
+      quantity,
+      version,
+      key: crypto.randomUUID(),
+      reason: "Recount",
+    });
+  const replies = await Promise.allSettled([
+    adjustStock("add", 8, 0),
+    adjustStock("add", 8, 0),
+  ]);
+  assert.equal(replies.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(await availability(), "in_stock");
+  await adjustStock("correct", 0, 1);
+  assert.equal(await availability(), "out_of_stock");
+  const edit = (stockReason) =>
+    products.updateProduct(productId, {
+      admin,
+      productData: { expectedVersion: 2, stock: 4, stockReason },
+    });
+  await assert.rejects(edit(), /reason/);
+  await edit("Counted");
+  assert.deepEqual(await movements(productId), [
+    ["add", 0, 8],
+    ["correct", 8, 0],
+    ["correct", 0, 4],
+  ]);
+});
+
+test("catalog edit keeps an existing variant ID and rejects a stale editor", async () => {
+  const { productId, variantId } = await product(true, 5);
+  const edit = () => require("../src/services/product.services").updateProduct(productId, {
+    admin: new ObjectId(),
+    productData: {
+      expectedVersion: 0,
+      hasVariants: true,
+      options: [{ name: "Size", values: ["M"] }],
+      variants: [{ attributes: [{ name: "Size", value: "M" }], price: 1400, stock: 5 }],
+    },
+  });
+  await edit();
+  const saved = await Product.findById(productId);
+  assert.equal(String(saved.variants[0]._id), variantId);
+  assert.equal(Number(saved.variants[0].price), 1400);
+  await assert.rejects(edit(), { statusCode: 409 });
+});
+
+test("variant cancellation and unsellable returns record only actual stock changes", async () => {
+  const c = await make({ variable: true, qty: 2 });
+  await adjust.cancel(c.id, c.user, await selection(c));
+  await deliver(c);
+  const r = await adjust.request(c.id, c.user, await selection(c));
+  await processStep(r, "review");
+  await processStep(r, "approve");
+  await processStep(r, "receive");
+  await processStep(r, "complete", completion(r, 0));
+  assert.deepEqual(await movements(c.productId), [
+    ["allocation", 5, 3],
+    ["cancellation", 3, 4],
+  ]);
+  assert.equal((await Product.findById(c.productId)).variants[0].stock, 4);
+});
+
+test("checkout competes with a manual removal for one unit and holds block corrections", async () => {
+  const inventory = require("../src/services/inventory.service");
+  const c = await customer(),
+    p = await product(false, 1);
+  const input = await prepare(c, p);
+  const remove = (productId, version) =>
+    inventory.adjust(productId, admin, {
+      type: "remove",
+      quantity: 1,
+      version,
+      reason: "Damaged",
+      key: crypto.randomUUID(),
+    });
+  const results = await Promise.allSettled([
+    remove(p.productId, 0),
+    checkout.place(c.user, input),
+  ]);
+  assert.equal(results.filter((x) => x.status === "fulfilled").length, 1);
+  assert.equal((await Product.findById(p.productId)).stock, 0);
+  assert.equal(await Movement.countDocuments({ product: p.productId }), 1);
+  assert.equal(
+    await Order.countDocuments({ user: c.user }),
+    Number(results[1].status === "fulfilled"),
+  );
+  const held = await make({ method: "ONLINE" });
+  const doc = await Product.findById(held.productId);
+  await assert.rejects(remove(held.productId, doc.__v), /reserved/);
+  assert.deepEqual(await movements(held.productId), [["allocation", 5, 4]]);
+});
+
+test("admin order list defaults to newest and enforces fulfillment transitions", async (t) => {
+  const api = await ordersApi(t),
+    { user } = await customer();
+  await User.updateOne({ _id: user }, { role: "admin" });
+  const first = await make({ qty: 2 }),
+    second = await make();
+  await User.updateMany(
+    { _id: { $in: [first.user, second.user] } },
+    { name: "Fulfillment Sample" },
+  );
+  const path =
+    "/admin/orders?q=Fulfillment&method=COD&payment=unpaid&status=confirmed&size=1";
+  const list = async (query) => (await api(path + query, user)).json();
+  const newest = await list("");
+  assert.equal(newest.total, 2);
+  assert.equal(newest.data[0].reference, second.o.reference);
+  assert.equal(newest.data[0].customer.name, "Fulfillment Sample");
+  assert.equal((await list("&page=2")).data[0].reference, first.o.reference);
+  assert.equal(
+    (await list("&sort=oldest")).data[0].reference,
+    first.o.reference,
+  );
+  assert.equal((await list("&sort=high")).data[0].total, first.o.total);
+  const url = "/admin/orders/" + first.id;
+  const details = await (await api(url, user)).json();
+  assert.equal(details.next, "shipped");
+  assert.equal(details.items[0].quantity, 2);
+  const update = (status) => api(url + "/status", user, { status });
+  assert.equal((await update("delivered")).status, 409);
+  assert.equal((await update("shipped")).status, 200);
+  assert.equal((await update("shipped")).status, 409);
+  assert.equal((await list("")).total, 1);
+});
+
+test("sales reports enforce admin scope and reconcile confirmed units against cancellations and inspected returns", async (t) => {
+  const api = await ordersApi(t);
+  const c = await make({ qty: 4, variable: true });
+  const { user } = await customer();
+  const path = "/admin/reports/sales";
+  for (const suffix of ["", "/transactions", "/export/pdf", "/export/excel"]) {
+    assert.equal((await api(path + suffix)).status, 401);
+    assert.equal((await api(path + suffix, user)).status, 403);
+  }
+  await User.updateOne({ _id: user }, { role: "admin" });
+  await adjust.cancel(c.id, c.user, await selection(c, 1));
+  await deliver(c);
+  const r = await adjust.request(c.id, c.user, await selection(c, 1));
+  for (const step of ["review", "approve", "receive"]) await processStep(r, step);
+  await processStep(r, "complete", completion(r, 1));
+  const query = "?search=" + c.o.reference + "&product=" + c.productId;
+  const snapshot = await Order.findById(c.id).lean();
+  const res = await api(path + query, user);
+  assert.equal(res.status, 200);
+  const d = await res.json();
+  assert.equal(d.count, 3);
+  assert.equal(d.totals.total, 216000);
+  assert.equal(d.totals.returns, 1);
+  assert.equal(d.totals.cancelled, 1);
+  assert.equal(d.totals.quantity, 2);
+  assert.equal(d.rows[0].customer, snapshot.address.fullName);
+  assert.equal(d.rows[0].address, undefined);
+  for (const suffix of ["/transactions", "/export/pdf", "/export/excel"]) {
+    const result = await api(path + suffix + query, user);
+    assert.equal(result.status, 200);
+    await result.arrayBuffer();
+  }
+  assert.deepEqual(await Order.findById(c.id).lean(), snapshot);
+});
+
+test("admin dashboard scopes and validates dates, returns zero-filled empty intervals", async (t) => {
+  const api = await ordersApi(t),
+    { user } = await customer();
+  const path = "/admin/dashboard";
+  assert.equal((await api(path)).status, 401);
+  assert.equal((await api(path, user)).status, 403);
+  await User.updateOne({ _id: user }, { role: "admin" });
+  for (const q of [
+    "range=invalid",
+    "range=custom&from=2001-02-29&to=2001-03-01",
+    "range=custom&from=2002-01-01&to=2001-01-01",
+    "range=custom&from=2099-01-01&to=2099-01-10",
+    "range=7&from=2000-01-01",
+  ]) {
+    assert.equal((await api(path + "?" + q, user)).status, 400);
+  }
+  const res = await api(
+    path + "?range=custom&from=2001-01-01&to=2001-01-07",
+    user,
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.deepEqual(data.metrics, {
+    value: 0,
+    orders: 0,
+    customers: 0,
+    included: 0,
+    average: null,
+  });
+  assert.equal(data.series.length, 7);
+  assert.ok(data.series.every((p) => p.value === 0));
+  assert.deepEqual(data.recent, []);
+  assert.deepEqual(data.top, []);
+  const { dashboard } = require("../src/services/dashboard.service");
+  const now = new Date("2003-06-01T00:00:00+05:30");
+  assert.equal((await dashboard({}, now)).series.length, 30);
+  assert.equal((await dashboard({ range: "today" }, now)).series.length, 1);
+  assert.equal((await dashboard({ range: "90" }, now)).series.length, 13);
+  assert.equal(
+    (await dashboard({ range: "month" }, now)).period.from,
+    "2003-06-01",
+  );
+});
+
+test("dashboard reports adjusted paise, IST boundaries, variant grouping, current stock and private recent orders", async () => {
+  const { dashboard } = require("../src/services/dashboard.service");
+  const c = await make({ qty: 4, variable: true });
+  await adjust.cancel(c.id, c.user, await selection(c, 1));
+  await deliver(c);
+  const r = await adjust.request(c.id, c.user, await selection(c, 1));
+  await processStep(r, "review");
+  await processStep(r, "approve");
+  await processStep(r, "receive");
+  await processStep(r, "complete", completion(r, 1));
+  const d = await make();
+  await adjust.cancel(d.id, d.user, await selection(d));
+  const when = new Date("2005-05-01T18:30:00.000Z");
+  await User.collection.updateOne(
+    { _id: c.user },
+    { $set: { createdAt: when } },
+  );
+  await Order.collection.updateOne(
+    { _id: c.id },
+    { $set: { createdAt: when } },
+  );
+  await Order.collection.updateOne(
+    { _id: d.id },
+    { $set: { createdAt: new Date(+when + 1000) } },
+  );
+  const query = { range: "custom", from: "2005-05-01", to: "2005-05-03" };
+  const a = await dashboard(query);
+  assert.deepEqual(a.metrics, {
+    orders: 2,
+    customers: 1,
+    included: 1,
+    value: 216000,
+    average: 216000,
+  });
+  assert.deepEqual(
+    a.series.map((s) => s.value),
+    [0, 216000, 0],
+  );
+  assert.equal(a.recent[0].reference, d.o.reference);
+  assert.equal(a.recent[1].originalPaise, 432000);
+  assert.equal(a.recent[1].customer, "Test");
+  assert.equal(a.recent[1].email, undefined);
+  assert.equal(a.statuses.cancelled, 1);
+  assert.equal(a.top[0].units, 2);
+  assert.deepEqual(a.categories, [{ name: "Test", units: 2 }]);
+  const stock = await require("../src/services/inventory.service").list({
+    page: 1,
+    size: 1,
+  });
+  assert.deepEqual(a.current.stock, stock.summary);
+  const items = (await Order.findById(c.id)).items;
+  const line = items[0];
+  items.push({
+    ...line,
+    variantId: new ObjectId(),
+    quantity: 1,
+    units: [line.units.pop()],
+  });
+  line.quantity--;
+  await Order.collection.updateOne({ _id: c.id }, { $set: { items } });
+  await Product.updateOne({ _id: c.productId }, { isDeleted: true });
+  const b = await dashboard(query);
+  assert.equal(b.top.length, 1);
+  assert.equal(b.top[0].units, 2);
+  assert.equal(b.top[0].available, false);
+  assert.equal(b.categories[0].name, "Category unavailable");
+});
 test("HTTP authentication, role restrictions, filters, ownership and wallet isolation", async (t) => {
   const get = await ordersApi(t);
   const c = await make(),

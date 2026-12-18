@@ -35,11 +35,11 @@ const registerCustomer = async ({name,email,password}) => {
 };
 
 
-const loginCustomer = async ({email,password}) => {
+const loginCustomer = async ({email,password},role) => {
   const user = await User.findOne({email}).select("+passwordHash");
 
 
-  if(!user){
+  if(!user?.passwordHash){
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     throw error;
@@ -52,7 +52,7 @@ const loginCustomer = async ({email,password}) => {
   );
 
 
-  if(!isPasswordValid){
+  if(!isPasswordValid || (role && user.role !== role)){
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     throw error;
@@ -86,7 +86,7 @@ const loginCustomer = async ({email,password}) => {
 
 async function resendVerificationOtp(email){
   const user = await User.findOne({
-    email : email.trim().toLowerCase(),
+    role:"customer",email : email.trim().toLowerCase(),
   });
 
   if(!user || user.isEmailVerified || user.isBlocked){
@@ -103,12 +103,12 @@ async function resendVerificationOtp(email){
 }
 
 
-async function forgotPassword(email) {
+async function forgotPassword(email,role="customer") {
   const message =
     "If an eligible account exists, a password reset code will be sent.";
 
   const user = await User.findOne({
-    email: email.trim().toLowerCase(),
+    role,passwordHash:{$type:"string"},email: email.trim().toLowerCase(),
   });
 
   if (!user || user.isBlocked || !user.isEmailVerified) {
@@ -123,9 +123,9 @@ async function forgotPassword(email) {
 
 
 
-async function resetPassword(email, code, newPassword) {
+async function resetPassword(email, code, newPassword,role="customer") {
   const user = await User.findOne({
-    email: email.trim().toLowerCase(),
+    role,passwordHash:{$type:"string"},email: email.trim().toLowerCase(),
   });
 
   const error = new Error("Invalid or expired reset code");

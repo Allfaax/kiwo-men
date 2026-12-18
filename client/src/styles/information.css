@@ -1,0 +1,148 @@
+.store-footer {
+  background: #101012;
+  border-top: 1px solid #29292c;
+  padding: 52px 5% 26px;
+  color: #aaaab3;
+  font:
+    14px/1.65 Arial,
+    sans-serif;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(4, 1fr);
+  gap: 32px;
+  max-width: 1450px;
+  margin: auto;
+}
+.footer-grid p {
+  max-width: 26ch;
+}
+.footer-grid h2,
+.store-info small {
+  font:
+    400 11px/1.6 Michroma,
+    sans-serif;
+  text-transform: uppercase;
+  color: #fafafa;
+  letter-spacing: 0.09em;
+  margin: 0 0 16px;
+}
+.footer-grid nav a {
+  display: block;
+  width: fit-content;
+  color: #bdbdc5;
+  text-decoration: none;
+  padding: 5px 0;
+}
+.footer-grid nav a:hover {
+  color: white;
+  text-decoration: underline;
+}
+.store-footer small {
+  display: block;
+  margin: 38px auto 0;
+  padding-top: 22px;
+  border-top: 1px solid #2d2d32;
+  max-width: 1450px;
+}
+@media (max-width: 1020px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .footer-grid > div {
+    grid-column: 1/-1;
+  }
+  .footer-grid p {
+    max-width: 100%;
+  }
+}
+@media (max-width: 450px) {
+  .store-footer {
+    font-size: 13px;
+  }
+  .footer-grid h2 {
+    font-size: 10px;
+  }
+  .footer-grid {
+    gap: 22px 12px;
+  }
+}
+.store-info {
+  max-width: 850px;
+  padding: clamp(40px, 7vw, 104px) 6%;
+  margin: auto;
+  line-height: 1.8;
+  color: #c1c1ca;
+  overflow-wrap: anywhere;
+}
+.store-info h1,
+.store-info h2 {
+  font:
+    400 clamp(22px, 3vw, 36px)/1.5 Michroma,
+    sans-serif;
+  color: #fafafa;
+  margin: 14px 0 26px;
+}
+.store-info h2 {
+  font-size: 16px;
+  margin: 32px 0 8px;
+}
+.store-info p {
+  margin: 10px 0 18px;
+}
+.store-info .info-intro {
+  font:
+    500 clamp(24px, 2.3vw, 34px)/1.35 "Cormorant Garamond",
+    serif;
+  color: #eee;
+}
+.about-store {
+  display: grid;
+  max-width: 1400px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+.about-store img {
+  width: 100%;
+  height: 100%;
+  max-height: 690px;
+  object-fit: cover;
+}
+.info-action {
+  display: inline-block;
+  text-align: center;
+  background: #fafafa;
+  color: #111;
+  border: 1px solid #fafafa;
+  margin: 18px 12px 0 0;
+  padding: 14px 20px;
+  border-radius: 5px;
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+}
+.info-action.secondary {
+  background: transparent;
+  border-color: #515158;
+  color: #fff;
+}
+.info-action:hover {
+  opacity: 0.8;
+}
+@media (max-width: 780px) {
+  .about-store {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .about-store img {
+    aspect-ratio: 1.5;
+  }
+  .info-action {
+    width: 100%;
+    margin-right: 0;
+  }
+}

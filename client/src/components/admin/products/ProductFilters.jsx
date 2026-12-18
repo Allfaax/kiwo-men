@@ -11,7 +11,7 @@ function ProductFilters({
       {/* Category Filter */}
 
       <select
-        value={category}
+        aria-label="Category" value={category}
         onChange={(event) =>
           onCategoryChange(event.target.value)
         }
@@ -29,7 +29,7 @@ function ProductFilters({
       {/* Publication Status Filter */}
 
       <select
-        value={isPublished}
+        aria-label="Publication status" value={isPublished}
         onChange={(event) =>
           onPublishedChange(event.target.value)
         }

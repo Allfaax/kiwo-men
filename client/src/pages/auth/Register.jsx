@@ -1,11 +1,16 @@
+import GoogleSignIn from "../../components/GoogleSignIn";
+import {feedback as notify} from "../../utils/notify";
+import { getSafeReturnPath } from "../../utils/returnPath";
+import Form from "../../components/Form";
 
 import { useState } from "react";
-import { Link, useOutletContext, useNavigate } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useNavigate } from "react-router-dom";
 import { registerCustomer } from "../../services/auth.services";
 
 function Register() {
   const { switchPage } = useOutletContext();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
@@ -48,6 +53,7 @@ function Register() {
         password: form.password,
       });
 
+      notify.info("Check your email for the verification code.");
       navigate(
         `/verify-otp?email=${encodeURIComponent(form.email.trim().toLowerCase())}`,
         { replace: true }
@@ -60,7 +66,7 @@ function Register() {
   };
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <><Form className="auth-form" onSubmit={handleSubmit}>
       <h1>CREATE ACCOUNT</h1>
       <p>Become part of the kiwo.men collection.</p>
 
@@ -152,7 +158,7 @@ function Register() {
           Sign in
         </Link>
       </p>
-    </form>
+    </Form><GoogleSignIn to={getSafeReturnPath(location.state?.from)}/></>
   );
 }
 

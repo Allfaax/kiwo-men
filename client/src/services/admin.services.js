@@ -1,3 +1,4 @@
+import { sessionFetch } from "./sessionFetch";
 const API_URL = "http://localhost:5000/api/admin";
 
 export async function getCustomers({ page = 1, limit = 10, search = "" } = {}) {
@@ -7,7 +8,7 @@ export async function getCustomers({ page = 1, limit = 10, search = "" } = {}) {
     search,
   });
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/customers?${queryParams}`,
     {
       method: "GET",
@@ -25,7 +26,7 @@ export async function getCustomers({ page = 1, limit = 10, search = "" } = {}) {
 }
 
 export async function blockCustomer(userId) {
-  const response = await fetch(`${API_URL}/customers/${userId}/block`, {
+  const response = await sessionFetch(`${API_URL}/customers/${userId}/block`, {
     method: "PATCH",
     credentials: "include",
   });
@@ -40,7 +41,7 @@ export async function blockCustomer(userId) {
 }
 
 export async function unblockCustomer(userId) {
-  const response = await fetch(`${API_URL}/customers/${userId}/unblock`, {
+  const response = await sessionFetch(`${API_URL}/customers/${userId}/unblock`, {
     method: "PATCH",
     credentials: "include",
   });
@@ -70,7 +71,7 @@ export async function getCategories({
     search,
   });
 
-  const response = await fetch( 
+  const response = await sessionFetch(
     `${API_URL}/categories?${queryParams}`,
     {
       method: "GET",
@@ -96,7 +97,7 @@ export async function createCategory({ name, thumbnail }) {
   formData.append("name", name);
   formData.append("thumbnail", thumbnail);
 
-  const response = await fetch(`${API_URL}/categories`, {
+  const response = await sessionFetch(`${API_URL}/categories`, {
     method: "POST",
     credentials: "include",
     body: formData,
@@ -128,7 +129,7 @@ export async function updateCategory(
     formData.append("thumbnail", thumbnail);
   }
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/categories/${categoryId}`,
     {
       method: "PATCH",
@@ -150,7 +151,7 @@ export async function updateCategory(
 
 // Delete category
 export async function deleteCategory(categoryId) {
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/categories/${categoryId}`,
     {
       method: "DELETE",

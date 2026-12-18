@@ -1,3 +1,8 @@
+import TestModeNotice from "../components/checkout/TestModeNotice";
+import { paymentMethods, checkoutMessage } from "../utils/checkoutDisplay";
+import Recovery from "../components/checkout/Recovery";
+import { feedback as notify } from "../utils/notify";
+import Form from "../components/Form";
 import { useEffect, useEffectEvent, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Delivery from "../components/checkout/Delivery";
@@ -14,17 +19,21 @@ export default function Checkout() {
   const [addresses, setAddresses] = useState([]);
   const [addressId, select] = useState("");
   const [editing, setEditing] = useState(null);
+  const [savedId, setSavedId] = useState("");
+  const [stale, setStale] = useState(false);
   const [offers, setOffers] = useState([]);
   const [code, setCode] = useState("");
   const [method, setMethod] = useState("COD");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [placingError, setPlacingError] = useState(false);
   const lock = useRef(false);
   const navigate = useNavigate();
   const { cart, refreshCart } = useCart();
 
   const refreshPreview = useEffectEvent(() => {
-    if (summary && !reservation)
+    if (summary && !reservation && !editing && !savedId)
       apply(summary.code, summary.walletPaise > 0, true);
   });
   useEffect(() => {
@@ -63,14 +72,14 @@ export default function Checkout() {
       setOffers(coupons);
     }
     load().catch((e) => {
-      if (active) setError(e.message);
+      if (active) setError(checkoutMessage(e));
     });
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, attempt]);
 
-  async function run(task) {
+  async function run(task, placing = false) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -78,7 +87,13 @@ export default function Checkout() {
     try {
       await task();
     } catch (e) {
-      setError(e.message);
+      setPlacingError(placing);
+      setError(checkoutMessage(e));
+      notify.error(
+        placing
+          ? "Order confirmation unavailable. Check My Orders before trying again."
+          : "Review your order summary.",
+      );
     } finally {
       lock.current = false;
       setBusy(false);
@@ -88,17 +103,40 @@ export default function Checkout() {
     value,
     useWallet = summary.walletPaise > 0,
     refreshing = false,
+    pendingAddress = savedId,
   ) {
     run(async () => {
+      setStale(true);
+      // Retry reads only. The address write has already succeeded.
+      if (pendingAddress) {
+        const { data } = await getAddresses();
+        if (!data.some((a) => a._id === pendingAddress))
+          throw new Error(
+            "Saved address unavailable. Reload your address book.",
+          );
+        setAddresses(data);
+        select(pendingAddress);
+      }
       const next = await checkout("preview", {
         code: value || undefined,
         useWallet,
       });
       setSummary(next);
+      setSavedId("");
+      setStale(false);
+      if (!refreshing)
+        notify.info(
+          useWallet && !next.walletPaise
+            ? "Your wallet is empty."
+            : next.walletPaise !== summary.walletPaise
+              ? "Wallet preview updated."
+              : "Order summary updated.",
+        );
       if (!refreshing) setCode(next.code || "");
     });
   }
   function place() {
+    if (editing || savedId || stale || !addressId) return;
     run(async () => {
       const token = ["kiwo", summary.quote, addressId, method].join("-");
       const key = sessionStorage.getItem(token) || crypto.randomUUID();
@@ -122,12 +160,27 @@ export default function Checkout() {
             order._id,
           { replace: true },
         );
-    });
+    }, true);
   }
+  if (!summary && !reservation && error)
+    return (
+      <main className="order-result">
+        <Recovery
+          title="Checkout unavailable"
+          message={error}
+          cart
+          retry={() => {
+            setError("");
+            setAttempt((value) => value + 1);
+          }}
+        />
+      </main>
+    );
   if (reservation)
     return (
       <main className="checkout checkout-result">
         <h1>Resume checkout</h1>
+        <TestModeNotice />
         <p>
           Your online order is reserved until{" "}
           {new Date(reservation.expiresAt).toLocaleString("en-IN")}. Changes to
@@ -137,30 +190,41 @@ export default function Checkout() {
           {reservation.address.fullName} · {reservation.address.addressLine1},{" "}
           {reservation.address.city} {reservation.address.postalCode}
         </p>
-        {error && <p role="alert">{error}</p>}
-        <Summary summary={reservation}>
-          <Link to={"/checkout/failure/" + reservation._id}>
-            Check status or retry payment
+        <Recovery
+          pending={!error}
+          title={error ? "Order status unavailable" : "Order pending"}
+          message={error || "Check your order status before retrying payment."}
+          cart
+        >
+          <Link
+            className="result-primary"
+            to={"/checkout/failure/" + reservation._id}
+          >
+            View order status
           </Link>
-        </Summary>
-        <Link to="/cart">Back to cart</Link>
+        </Recovery>
+        <Summary summary={reservation} />
       </main>
     );
   return (
     <main className="checkout">
-      <Link to="/cart">← Back to cart</Link>
+      <div className="result-actions cart-navigation">
+        <Link to="/cart">Back to cart</Link>
+      </div>
       <h1>Checkout</h1>
       {!summary ? (
-        <p role="status">{error || "Checking stock and prices…"}</p>
+        <p role="status">Checking stock and prices…</p>
       ) : (
         <div className="checkout-grid">
           <div>
             <Delivery
               {...{ addresses, select, editing, setEditing }}
               selected={addressId}
+              disabled={busy || !!savedId}
               saved={(a) => {
-                setAddresses([a, ...addresses.filter((x) => x._id !== a._id)]);
-                select(a._id);
+                setSavedId(a._id);
+                select("");
+                apply(summary.code, summary.walletPaise > 0, true, a._id);
               }}
             />
             <section className="checkout-panel">
@@ -174,7 +238,7 @@ export default function Checkout() {
                 </div>
               ) : (
                 <>
-                  <form
+                  <Form
                     className="checkout-row"
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -183,13 +247,14 @@ export default function Checkout() {
                   >
                     <input
                       required
+                      name="coupon"
                       aria-label="Coupon code"
                       placeholder="Coupon code"
                       value={code}
                       onChange={(e) => setCode(e.target.value)}
                     />
                     <button disabled={busy}>Apply</button>
-                  </form>
+                  </Form>
                   {offers.map((c) => (
                     <article key={c._id} className="checkout-option">
                       <strong>
@@ -212,6 +277,7 @@ export default function Checkout() {
             </section>
             <section className="checkout-panel">
               <h2>03 / Payment</h2>
+              <TestModeNotice />
               <StoreCredit
                 summary={summary}
                 busy={busy}
@@ -226,17 +292,47 @@ export default function Checkout() {
                       checked={method === m}
                       onChange={() => setMethod(m)}
                     />
-                    {m === "COD" ? "Cash on delivery" : "Razorpay · Test mode"}
+                    {paymentMethods[m]}
                   </label>
                 ))}
             </section>
           </div>
           <Summary summary={summary}>
             <p>Free shipping from ₹1,999 after discounts. Otherwise ₹80.</p>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <Recovery
+                retry={
+                  stale && !busy
+                    ? () => apply(summary.code, summary.walletPaise > 0, true)
+                    : undefined
+                }
+                title={
+                  savedId
+                    ? "Address saved"
+                    : placingError
+                      ? "Confirmation unavailable"
+                      : "Summary update unsuccessful"
+                }
+                message={
+                  savedId
+                    ? "Refresh checkout to continue. Your address is already saved. " +
+                      error
+                    : placingError
+                      ? error + " Check My Orders before placing another order."
+                      : error
+                }
+                cart
+              >
+                {placingError && (
+                  <Link className="result-primary" to="/account/orders">
+                    View order status
+                  </Link>
+                )}
+              </Recovery>
+            )}
             <button
               className="checkout-primary"
-              disabled={busy || !addressId || !!editing}
+              disabled={busy || stale || !!savedId || !addressId || !!editing}
               onClick={place}
             >
               {busy

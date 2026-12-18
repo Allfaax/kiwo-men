@@ -1,3 +1,7 @@
+import GoogleSignIn from "../../components/GoogleSignIn";
+import {feedback as notify} from "../../utils/notify";
+import { getSafeReturnPath } from "../../utils/returnPath";
+import Form from "../../components/Form";
 
 import { useState, useRef } from "react";
 
@@ -17,97 +21,10 @@ import {
 
 
 // ------------------------------------
-// Validate Login Return Destination
-// ------------------------------------
-
-
-// ------------------------------------
-// Validate Login Return Destination
-// ------------------------------------
-
-
-// ------------------------------------
-// Validate Login Return Destination
-// ------------------------------------
-
-
-// ------------------------------------
-// Validate Login Return Destination
-// ------------------------------------
-
-function getSafeReturnPath(from) {
-
-  if (
-    typeof from !== "string" ||
-    !from.startsWith("/") ||
-    from.startsWith("//") ||
-    /[\\\u0000-\u001f\u007f]/.test(from)
-  ) {
-    return "/";
-  }
-
-  try {
-
-    const destination = new URL(
-      from,
-      window.location.origin
-    );
-
-    if (
-      destination.origin !== window.location.origin
-    ) {
-      return "/";
-    }
-
-    const allowedPaths = [
-      "/",
-      "/products",
-      "/cart",
-      "/wishlist",
-      "/profile",
-      "/profile/change-password",
-      "/account",
-      "/account/profile",
-      "/account/security",
-      "/account/addresses",
-      "/account/orders",
-    ];
-
-    const isProductDetails =
-      /^\/products\/[a-fA-F0-9]{24}$/.test(
-        destination.pathname
-      );
-
-    if (
-      !allowedPaths.includes(destination.pathname) &&
-      !isProductDetails
-    ) {
-      return "/";
-    }
-
-    return (
-      destination.pathname +
-      destination.search +
-      destination.hash
-    );
-
-  } catch {
-
-    return "/";
-
-  }
-
-}
-
-
-
-
-
-// ------------------------------------
 // Login Component
 // ------------------------------------
 
-function Login() {
+function Login({admin=false}) {
 
   const { switchPage } = useOutletContext();
 
@@ -185,12 +102,12 @@ function Login() {
 
       // Create authenticated session
 
-      await loginCustomer(form);
+      const login = await loginCustomer(form, admin);
 
 
       // Retrieve authenticated user
 
-      const result = await getCurrentUser();
+      const result = await getCurrentUser(login.data.role === "admin");
 
 
       if (!result?.data) {
@@ -207,14 +124,15 @@ function Login() {
 
       // Update Auth Context
 
-      setUser(authenticatedUser);
+      if (authenticatedUser.role !== "admin" || admin) setUser(authenticatedUser);
+      notify.success("Signed in successfully.");
 
 
       // Admin Redirect
 
       if (authenticatedUser.role === "admin") {
 
-        navigate("/admin", {
+        navigate(location.state?.from?.startsWith("/admin/")?location.state.from:"/admin", {
 
           replace: true,
 
@@ -262,15 +180,15 @@ function Login() {
 
   return (
 
-    <form
+    <><Form
       className="auth-form"
       onSubmit={handleSubmit}
       aria-busy={loading}
     >
 
-      <h1>WELCOME BACK</h1>
+      <h1>{admin?"ADMIN SIGN IN":"WELCOME BACK"}</h1>
 
-      <p>Sign in to your kiwo.men account.</p>
+      <p>{admin?"Sign in to manage KIWO MEN.":"Sign in to your kiwo.men account."}</p>
 
 
       {/* Email Address */}
@@ -334,7 +252,7 @@ function Login() {
       {/* Forgot Password */}
 
       <Link
-        to="/forgot-password"
+        to={admin?"/admin/forgot-password":"/forgot-password"}
         className="forgot-link"
       >
 
@@ -374,7 +292,7 @@ function Login() {
 
       {/* Registration */}
 
-      <p className="auth-switch">
+      {!admin&&<p className="auth-switch">
 
         New to kiwo.men?{" "}
 
@@ -393,9 +311,9 @@ function Login() {
 
         </Link>
 
-      </p>
+      </p>}
 
-    </form>
+    </Form>{!admin&&<GoogleSignIn to={getSafeReturnPath(location.state?.from)}/>}</>
 
   );
 

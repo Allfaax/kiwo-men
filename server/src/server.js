@@ -88,7 +88,7 @@ const startServer = async () => {
     // Connect MongoDB.
 
     await connectDB();
-    await Promise.all(["order","coupon","payment","wallet","walletTransaction","returnRequest"]
+    await Promise.all(["user","order","coupon","payment","wallet","walletTransaction","returnRequest","inventoryMovement"]
       .map(name => require("./models/"+name+".model").init()));
     const { sweep } = require("./services/payment.service");
     const recover = () => sweep().catch(() => console.warn("Checkout recovery deferred"));

@@ -1,4 +1,11 @@
 const orders = require("../services/orders.service");
+const inventory = require("../services/inventory.service");
+exports.inventory = async (req, res) =>
+  res.json(await inventory.list(req.filters));
+exports.movements = async (req, res) =>
+  res.json(await inventory.history(req.params.id, req.filters));
+exports.adjustStock = async (req, res) =>
+  res.json(await inventory.adjust(req.params.id, req.user._id, req.body));
 const adjustments = require("../services/adjustments.service");
 const wallets = require("../services/wallet.service");
 const ReturnRequest = require("../models/returnRequest.model");

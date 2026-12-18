@@ -31,6 +31,27 @@ const orders = z.strictObject({
     .optional(),
 });
 module.exports = {
+  inventory: z.strictObject({
+    ...search,
+    category: id.optional(),
+    type: z.enum(["simple", "variable"]).optional(),
+    status: z.enum(["in_stock", "low", "out"]).optional(),
+    sort: z.enum(["name", "reverse", "high", "low"]).optional(),
+  }),
+  movements: z.strictObject({ ...pagination, variant: id.optional() }),
+  adjustment: z
+    .strictObject({
+      variant: id.nullable().optional(),
+      version: z.int().nonnegative(),
+      quantity: z.int().nonnegative(),
+      type: z.enum(["add", "remove", "correct"]),
+      reason,
+      key: z.uuid(),
+    })
+    .refine((x) => x.type === "correct" || x.quantity > 0, {
+      message: "Enter a positive quantity.",
+      path: ["quantity"],
+    }),
   id,
   orders,
   admin: orders.extend({

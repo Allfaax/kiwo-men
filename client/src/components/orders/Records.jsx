@@ -1,7 +1,9 @@
+import Form from "../../components/Form";
 import { useSearchParams } from "react-router-dom";
 import Resource from "./Resource";
 export default function Records({
   title,
+  heading: Heading = "h1",
   path,
   filters,
   children,
@@ -23,8 +25,8 @@ export default function Records({
   }
   return (
     <div className="orders-view">
-      <h1>{title}</h1>
-      <form
+      <Heading>{title}</Heading>
+      <Form
         className="order-flex order-filters"
         onSubmit={submit}
         key={params.toString()}
@@ -71,7 +73,7 @@ export default function Records({
         <button type="button" onClick={() => change({})}>
           Reset
         </button>
-      </form>
+      </Form>
       <Resource path={path + "?" + params}>
         {({ data, page, total, size }) => (
           <>

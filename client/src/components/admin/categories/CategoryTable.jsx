@@ -1,7 +1,7 @@
 
 function CategoryTable({ categories, onEdit, onDelete, deletingCategoryId}) {
   return (
-    <div className="category-table-container">
+    <div className="category-table-container" tabIndex={0} role="region" aria-label="Categories">
       <table className="category-table">
         <thead>
           <tr>
@@ -40,7 +40,7 @@ function CategoryTable({ categories, onEdit, onDelete, deletingCategoryId}) {
 
                     <button
                       type="button"
-                      onClick={() => onDelete(category._id)}
+                      className="admin-danger" onClick={() => onDelete(category._id)}
                       disabled={deletingCategoryId === category._id}
                     >
                       {deletingCategoryId === category._id

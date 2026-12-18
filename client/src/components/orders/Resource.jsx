@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
+import { feedback } from "../../utils/notify";
 import { request } from "../../services/checkout";
 import "../../styles/orders.css";
 
-export default function Resource({ path, children }) {
+export default function Resource({ path, children, skeleton, renderError }) {
   const [version, setVersion] = useState(0);
   const [result, set] = useState({});
   const [busy, setBusy] = useState(false);
@@ -15,7 +16,7 @@ export default function Resource({ path, children }) {
         if (active) set({ key, data });
       })
       .catch((e) => {
-        if (active) set({ key, error: e.message });
+        if (active) set({ key, error: e });
       });
     return () => {
       active = false;
@@ -28,14 +29,11 @@ export default function Resource({ path, children }) {
     notify(null);
     try {
       await request(url, body, method);
-      notify({
-        path,
-        role: "status",
-        text: messages.success || "Changes saved.",
-      });
+      feedback.success(messages.success || "Changes saved.");
       refresh();
       return true;
     } catch (e) {
+      feedback.error("Changes could not be saved.");
       notify({
         path,
         role: "alert",
@@ -54,12 +52,16 @@ export default function Resource({ path, children }) {
         </p>
       )}
       {result.key !== key ? (
-        <div className="orders-loading" role="status">
-          Loading…
-        </div>
+        skeleton || (
+          <div className="orders-loading" role="status">
+            Loading…
+          </div>
+        )
+      ) : result.error && renderError ? (
+        renderError(result.error, refresh)
       ) : result.error ? (
         <p role="alert">
-          {result.error} <button onClick={refresh}>Retry</button>
+          {result.error.message} <button onClick={refresh}>Retry</button>
         </p>
       ) : (
         children(result.data, mutate, busy)

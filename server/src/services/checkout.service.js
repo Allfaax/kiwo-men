@@ -61,7 +61,7 @@ async function preview(
 exports.preview = preview;
 
 const mongoose = require("mongoose");
-const Product = require("../models/product.model");
+const stock = require("./inventory.service");
 const User = require("../models/user.model");
 const Order = require("../models/order.model");
 const Payment = require("../models/payment.model");
@@ -74,8 +74,8 @@ exports.owned = async (user, _id) =>
   fail("Order not found.", 404);
 
 // A hold reduces sellable stock once. Capture removes only the hold marker.
-async function inventory(items, action, session) {
-  for (const { productId, variantId, quantity } of items) {
+async function inventory(items, action, session, order) {
+  for (const { productId, variantId, quantity, _id } of items) {
     const deduct = action === "hold" || action === "sell";
     const filter = { _id: productId, hasVariants: Boolean(variantId) };
     if (deduct) Object.assign(filter, { isDeleted: false, isPublished: true });
@@ -89,8 +89,17 @@ async function inventory(items, action, session) {
       inc[variantId ? "variants.$.stock" : "stock"] = deduct
         ? -quantity
         : quantity;
-    const result = await Product.updateOne(filter, { $inc: inc }, { session });
-    if (!result.modifiedCount) fail("Stock changed. Refresh your cart.");
+    const changed = await stock.move(session, filter, inc, variantId, {
+      type: deduct ? "allocation" : "release",
+      reference: order?.reference,
+      reason: {
+        sell: "Order placed",
+        hold: "Checkout reservation",
+        release: "Reservation expired",
+      }[action],
+      operation: [action, order?._id, _id].join(":"),
+    });
+    if (!changed) fail("Stock changed. Refresh your cart.");
   }
 }
 exports.inventory = inventory;
@@ -147,7 +156,6 @@ exports.place = async (user, input) => {
       const online = method === "ONLINE" && amount > 0;
       if (online) require("../config/razorpay").client();
       if (summary.couponId) await coupons.reserve(summary.couponId, session);
-      await inventory(summary.items, online ? "hold" : "sell", session);
       const order = new Order({
         ...summary,
         user,
@@ -167,6 +175,7 @@ exports.place = async (user, input) => {
         status: online ? "pending" : "confirmed",
         expiresAt: online ? new Date(Date.now() + holdMs) : undefined,
       });
+      await inventory(summary.items, online ? "hold" : "sell", session, order);
       allocate(order);
       order.history.push(event(null, order.status, user, "Order placed"));
       if (walletPaise)

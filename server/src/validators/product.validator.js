@@ -417,6 +417,7 @@ const createProductSchema = z.object({
 // ------------------------------------
 
 const updateProductSchema = z.object({
+  stockReason: z.string().trim().max(500).optional(),
 
   expectedVersion: formNumber(
     z.number()

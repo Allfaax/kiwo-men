@@ -1,31 +1,31 @@
-
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 const accountSections = [
   {
-    title: "PERSONAL DETAILS",
+    title: "My Profile",
     description: "Manage your name and profile picture.",
     link: "/account/profile",
-    action: "EDIT PROFILE",
   },
   {
-    title: "ACCOUNT SECURITY",
+    title: "Security",
     description: "Update your password and email address.",
     link: "/account/security",
-    action: "MANAGE SECURITY",
   },
   {
-    title: "SAVED ADDRESSES",
+    title: "My Addresses",
     description: "Manage your delivery addresses.",
     link: "/account/addresses",
-    action: "VIEW ADDRESSES",
   },
   {
-    title: "MY ORDERS",
+    title: "My Orders",
     description: "Track your purchases and order history.",
     link: "/account/orders",
-    action: "VIEW ORDERS",
+  },
+  {
+    title: "My Wallet",
+    description: "View your store credit and transactions.",
+    link: "/account/wallet",
   },
 ];
 
@@ -35,24 +35,15 @@ export default function AccountOverview() {
   return (
     <div className="account-overview">
       <div className="account-page-heading">
-        <p className="account-eyebrow">YOUR ACCOUNT</p>
-        <h1>ACCOUNT OVERVIEW</h1>
-        <p className="account-subtitle">
-          Welcome back, {user?.name || "Customer"}.
-        </p>
+        <p className="account-eyebrow">Account overview</p>
+        <h1>Welcome back{user?.name ? ", " + user.name.split(" ")[0] : ""}</h1>
       </div>
-
       <div className="account-user-summary">
         <div className="account-user-avatar">
           {user?.profileImageUrl ? (
-            <img
-              src={user.profileImageUrl}
-              alt="Profile"
-            />
+            <img src={user.profileImageUrl} alt="Profile" />
           ) : (
-            <span>
-              {user?.name?.charAt(0).toUpperCase() || "K"}
-            </span>
+            <span>{user?.name?.charAt(0).toUpperCase() || "K"}</span>
           )}
         </div>
 
@@ -60,6 +51,9 @@ export default function AccountOverview() {
           <h2>{user?.name}</h2>
           <p>{user?.email}</p>
         </div>
+        <Link className="account-outline-button" to="/account/profile">
+          Edit profile
+        </Link>
       </div>
 
       <div className="account-section-grid">
@@ -71,7 +65,7 @@ export default function AccountOverview() {
           >
             <h3>{section.title}</h3>
             <p>{section.description}</p>
-            <span>{section.action} →</span>
+            <span aria-hidden="true">→</span>
           </Link>
         ))}
       </div>

@@ -29,9 +29,9 @@ export default function StoreCredit({ summary, busy, apply }) {
         <strong>Pay with Wallet</strong>
       </label>
       <div id="wallet-info" role="status">
-        <p>Development store credit available · {inr(available / 100)}</p>
+        <p>Available Wallet Balance · {inr(available / 100)}</p>
         {!available ? (
-          <p>No credit available. Choose a payment method below.</p>
+          <p>Your wallet is empty. Choose a payment method below.</p>
         ) : selected ? (
           <p>
             {inr(walletPaise / 100)} applied.{" "}

@@ -1,3 +1,4 @@
+import Form from "../../../components/Form";
 
 import { useEffect, useState } from "react";
 
@@ -14,18 +15,13 @@ function CategoryForm({
   useEffect(() => {
     if (!thumbnail) return;
 
-    const previewUrl = URL.createObjectURL(thumbnail);
-    setPreview(previewUrl);
-
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [thumbnail]);
+    return ()=>URL.revokeObjectURL(preview);
+  }, [thumbnail,preview]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    onSubmit({
+    return onSubmit({
       name: name.trim(),
       thumbnail,
     });
@@ -36,17 +32,17 @@ function CategoryForm({
 
     if (!file) return;
 
-    setThumbnail(file);
+    setPreview(URL.createObjectURL(file));setThumbnail(file);
   };
 
   return (
-    <form className="category-form" onSubmit={handleSubmit}>
+    <Form className="category-form" onSubmit={handleSubmit}>
       <div className="category-form-field">
         <label
           className="category-form-label"
           htmlFor="category-name"
         >
-          Category Name
+          Category Name *
         </label>
 
         <input
@@ -65,7 +61,7 @@ function CategoryForm({
           className="category-form-label"
           htmlFor="category-thumbnail"
         >
-          Category Thumbnail
+          Category Thumbnail {category ? "(optional replacement)" : "*"}
         </label>
 
         <input
@@ -117,7 +113,7 @@ function CategoryForm({
           Cancel
         </button>
       </div>
-    </form>
+    </Form>
   );
 }
 

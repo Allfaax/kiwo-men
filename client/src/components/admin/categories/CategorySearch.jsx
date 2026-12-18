@@ -7,7 +7,7 @@ function CategorySearch({ search, onSearch }) {
   return (
     <div className="category-search">
       <input
-        type="text"
+        type="search" aria-label="Search categories"
         placeholder="Search categories..."
         value={search}
         onChange={(event) => onSearch(event.target.value)}

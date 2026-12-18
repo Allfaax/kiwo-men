@@ -1,3 +1,5 @@
+import TestModeNotice from "../components/checkout/TestModeNotice";
+import { paymentMethods, checkoutMessage } from "../utils/checkoutDisplay";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { checkout, inr } from "../services/checkout";
@@ -9,6 +11,12 @@ import useAccountTitle from "../hooks/useAccountTitle";
 import "../styles/order-result.css";
 
 function presentation(order, error) {
+  if (error && order?.status === "pending")
+    return [
+      "waiting",
+      "Payment status unavailable",
+      "Check the latest status before retrying payment.",
+    ];
   if (!order)
     return error
       ? [
@@ -72,11 +80,7 @@ function presentation(order, error) {
 }
 
 function OrderFacts({ order }) {
-  const method = {
-    COD: "Cash on delivery",
-    WALLET: "Development store credit",
-    ONLINE: "Razorpay · Test mode",
-  }[order.method];
+  const method = paymentMethods[order.method];
   return (
     <dl className="result-facts">
       {order.reference && (
@@ -173,6 +177,7 @@ function ResultCard({ order, error, busy, run }) {
         </header>
         {error && <p role="alert">{error}</p>}
         {busy && order && <p role="status">Checking payment…</p>}
+        {(order || error) && <TestModeNotice />}
         {order && <OrderFacts order={order} />}
         {confirmed && <p>Track delivery updates in My Orders.</p>}
         {pending && order.expiresAt && (
@@ -206,7 +211,7 @@ function ResultCard({ order, error, busy, run }) {
             <>
               {retry && (
                 <button
-                  className="result-primary"
+                  className={error ? undefined : "result-primary"}
                   disabled={busy}
                   onClick={() => run(true)}
                 >
@@ -214,15 +219,17 @@ function ResultCard({ order, error, busy, run }) {
                 </button>
               )}
               <button
-                className={retry ? undefined : "result-primary"}
+                className={retry && !error ? undefined : "result-primary"}
                 disabled={busy}
                 onClick={() => run(false)}
               >
-                Check status
+                {busy
+                  ? "Checking…"
+                  : !order
+                    ? "Try again"
+                    : "View order status"}
               </button>
-              {(order || error) && (
-                <Link to="/checkout">Return to checkout</Link>
-              )}
+              {(order || error) && <Link to="/checkout">Back to checkout</Link>}
             </>
           )}
           <Link to="/products">Continue shopping</Link>
@@ -268,7 +275,7 @@ export default function OrderResult({ view }) {
         else refreshCart();
       } catch (e) {
         if (!active()) return;
-        setError(e.message);
+        setError(checkoutMessage(e));
         try {
           const saved = await checkout(path);
           if (!active()) return;
@@ -276,7 +283,7 @@ export default function OrderResult({ view }) {
             navigate("/checkout/success/" + id, { replace: true });
           setOrder(saved);
         } catch {
-          /* Keep the first error visible. */
+          if (active()) setOrder(null);
         }
       } finally {
         if (active()) setBusy(false);

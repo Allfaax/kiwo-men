@@ -1,3 +1,4 @@
+import Form from "../../components/Form";
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -181,22 +182,11 @@ function ProductListing() {
   // SYNC INPUTS WITH URL
   // ------------------------------------
 
-  useEffect(() => {
-
-    setSearchInput(search);
-
-  }, [search]);
-
-
-  useEffect(() => {
-
-    setMinPriceInput(minPrice);
-
-    setMaxPriceInput(maxPrice);
-
-    setPriceError("");
-
-  }, [minPrice, maxPrice]);
+  const filterKey=JSON.stringify([search,minPrice,maxPrice]);
+  const [lastFilters,setLastFilters]=useState(filterKey);
+  if(filterKey!==lastFilters){
+   setLastFilters(filterKey);setSearchInput(search);setMinPriceInput(minPrice);setMaxPriceInput(maxPrice);setPriceError("");
+  }
 
 
   // ------------------------------------
@@ -756,7 +746,7 @@ function ProductListing() {
 
           {/* Search */}
 
-          <form
+          <Form
             className="product-search-box"
             onSubmit={handleSearch}
           >
@@ -804,7 +794,7 @@ function ProductListing() {
 
             </button>
 
-          </form>
+          </Form>
 
 
           {/* Price Filter Dropdown */}
@@ -893,7 +883,7 @@ function ProductListing() {
                 </div>
 
 
-                <form onSubmit={handlePriceFilter}>
+                <Form onSubmit={handlePriceFilter}>
 
                   <div className="product-filter-price-fields">
 
@@ -910,7 +900,7 @@ function ProductListing() {
 
                       <input
                         id="listing-min-price"
-                        type="number"
+                        type="number" step="0.01"
                         min="0"
                         placeholder="₹ Min"
                         value={minPriceInput}
@@ -936,7 +926,7 @@ function ProductListing() {
 
                       <input
                         id="listing-max-price"
-                        type="number"
+                        type="number" step="0.01"
                         min="0"
                         placeholder="₹ Max"
                         value={maxPriceInput}
@@ -975,7 +965,7 @@ function ProductListing() {
 
                   </button>
 
-                </form>
+                </Form>
 
               </div>
 

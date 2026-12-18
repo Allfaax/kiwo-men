@@ -1,3 +1,4 @@
+import { sessionFetch } from "./sessionFetch";
 const PUBLIC_API_URL = "http://localhost:5000/api";
 const API_URL = "http://localhost:5000/api/admin";
 
@@ -13,7 +14,7 @@ export async function getCategories({
     search,
   });
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/categories?${queryParams}`,
     {
       method: "GET",
@@ -50,7 +51,7 @@ export async function getPublicCategories({
     search,
   });
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${PUBLIC_API_URL}/categories?${queryParams}`,
     {
       method: "GET",
@@ -77,7 +78,7 @@ export async function createCategory({ name, thumbnail }) {
   formData.append("name", name);
   formData.append("thumbnail", thumbnail);
 
-  const response = await fetch(`${API_URL}/categories`, {
+  const response = await sessionFetch(`${API_URL}/categories`, {
     method: "POST",
     credentials: "include",
     body: formData,
@@ -107,7 +108,7 @@ export async function updateCategory(
     formData.append("thumbnail", thumbnail);
   }
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/categories/${categoryId}`,
     {
       method: "PATCH",
@@ -129,7 +130,7 @@ export async function updateCategory(
 
 // DELETE category
 export async function deleteCategory(categoryId) {
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/categories/${categoryId}`,
     {
       method: "DELETE",

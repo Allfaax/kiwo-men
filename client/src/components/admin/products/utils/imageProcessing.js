@@ -6,7 +6,7 @@ const MAX_DIMENSION = 2000;
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-const TARGET_QUALITY = 0.85;
+
 
 
 // ------------------------------------

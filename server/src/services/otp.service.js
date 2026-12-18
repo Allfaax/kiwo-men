@@ -68,7 +68,7 @@ async function createAndSendVerificationOtp(user) {
 
 async function verifyEmailOtp(email,code){
   const user = await User.findOne({
-    email : email.trim().toLowerCase(),
+    role:"customer",email : email.trim().toLowerCase(),
   });
 
   if(!user || user.isBlocked){

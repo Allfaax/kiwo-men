@@ -1,3 +1,4 @@
+import { sessionFetch } from "./sessionFetch";
 
 const API_URL = "http://localhost:5000/api/admin";
 
@@ -116,7 +117,7 @@ export async function getProducts({
   }
 
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/products?${queryParams}`,
     {
       method: "GET",
@@ -154,7 +155,7 @@ export async function createProduct(productData) {
 
   // Send product data and images to backend.
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/products`,
     {
       method: "POST",
@@ -193,6 +194,7 @@ export async function updateProduct(
 
 
   // Include the original product version.
+  if (productData.stockReason) formData.set("stockReason", productData.stockReason);
 
   formData.set(
     "expectedVersion",
@@ -200,7 +202,7 @@ export async function updateProduct(
   );
 
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/products/${productId}`,
     {
       method: "PATCH",
@@ -237,7 +239,7 @@ export async function updateProduct(
 
 export async function deleteProduct(productId) {
 
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/products/${productId}`,
     {
       method: "DELETE",

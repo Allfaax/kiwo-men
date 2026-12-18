@@ -14,6 +14,7 @@ async function changePassword(userId, currentPassword, newPassword) {
     throw error;
   }
 
+  if(!user.passwordHash)throw Object.assign(new Error("This account uses Google sign-in."),{statusCode:400});
   const isValid = await bcrypt.compare(
     currentPassword,
     user.passwordHash
@@ -60,6 +61,7 @@ async function requestEmailChange(userId, newEmail, currentPassword) {
   }
 
   // Verify the customer's current password.
+  if(!user.passwordHash)throw Object.assign(new Error("This account uses Google sign-in."),{statusCode:400});
   const isValid = await bcrypt.compare(
     currentPassword,
     user.passwordHash

@@ -1,3 +1,5 @@
+import {ask} from "../../utils/confirm";
+import {feedback as notify} from "../../utils/notify";
 import { useEffect, useState } from "react";
 import {
   getCustomers,
@@ -19,14 +21,14 @@ function Customers() {
   const [error, setError] = useState("");
 
   const handleBlock = async (customer) => {
-  const confirmed = window.confirm(
+  const confirmed = await ask(
     `Are you sure you want to block ${customer.name}?`
   );
 
   if (!confirmed) return;
 
   try {
-    await blockCustomer(customer._id);
+    await blockCustomer(customer._id);notify.warning("Customer blocked.");
 
     setCustomers((previousCustomers) =>
       previousCustomers.map((item) =>
@@ -41,14 +43,14 @@ function Customers() {
 };
 
 const handleUnblock = async (customer) => {
-  const confirmed = window.confirm(
+  const confirmed = await ask(
     `Are you sure you want to unblock ${customer.name}?`
   );
 
   if (!confirmed) return;
 
   try {
-    await unblockCustomer(customer._id);
+    await unblockCustomer(customer._id);notify.success("Customer unblocked.");
 
     setCustomers((previousCustomers) =>
       previousCustomers.map((item) =>

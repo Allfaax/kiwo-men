@@ -1,3 +1,5 @@
+import {feedback as notify} from "../../utils/notify";
+import Form from "../../components/Form";
 
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -32,7 +34,7 @@ function Profile() {
         ...result.data,
       }));
 
-      setSuccess("Profile updated successfully");
+      notify.success("Profile updated successfully");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -75,7 +77,7 @@ function Profile() {
         profileImageUrl: result.data.profileImageUrl,
       }));
 
-      setSuccess("Profile picture updated successfully");
+      notify.success("Profile picture updated successfully");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -180,7 +182,7 @@ function Profile() {
       </div>
 
       {/* Update Profile Form */}
-      <form onSubmit={handleSubmit}>
+      <Form onSubmit={handleSubmit}>
         <label
           htmlFor="profile-name"
           style={{
@@ -244,7 +246,7 @@ function Profile() {
         >
           {loading ? "Saving..." : "Save Changes"}
         </button>
-      </form>
+      </Form>
     </main>
   );
 }

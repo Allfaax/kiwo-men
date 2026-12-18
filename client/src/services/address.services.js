@@ -1,8 +1,9 @@
+import { sessionFetch } from "./sessionFetch";
 
 const API_URL = "http://localhost:5000/api/users/me/addresses";
 
 async function addressRequest(path = "", options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await sessionFetch(`${API_URL}${path}`, {
     credentials: "include",
     ...options,
     headers: {

@@ -14,6 +14,12 @@ const router = express.Router();
 // Every admin endpoint requires authentication and admin role.
 router.use(requireAuth);
 router.use(authorize("admin"));
+router.get("/dashboard", require("../controllers/admin/dashboard.controller"));
+const sales = require("../controllers/admin/sales.controller");
+router.get("/reports/sales", sales("report"));
+router.get("/reports/sales/transactions", sales("transactions"));
+router.get("/reports/sales/export/pdf", sales("pdf"));
+router.get("/reports/sales/export/excel", sales("xlsx"));
 
 
 router.get("/customers", getCustomersController);

@@ -81,6 +81,7 @@ order.index(
   { unique: true, partialFilterExpression: { status: "pending" } },
 );
 order.index({ status: 1, expiresAt: 1 });
+order.index({ createdAt: -1, _id: -1 });
 order.index(
   { reference: 1 },
   { unique: true, partialFilterExpression: { reference: { $type: "string" } } },

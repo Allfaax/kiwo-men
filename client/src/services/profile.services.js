@@ -1,7 +1,8 @@
+import { sessionFetch } from "./sessionFetch";
 const API_URL = "http://localhost:5000/api/users";
 
 export async function updateProfile(data) {
-  const response = await fetch(`${API_URL}/me`, {
+  const response = await sessionFetch(`${API_URL}/me`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -24,7 +25,7 @@ export async function uploadProfilePicture(file) {
   const formData = new FormData();
   formData.append("profileImage", file);
 
-  const response = await fetch(`${API_URL}/me/avatar`, {
+  const response = await sessionFetch(`${API_URL}/me/avatar`, {
     method: "PATCH",
     credentials: "include",
     body: formData,
@@ -42,7 +43,7 @@ export async function uploadProfilePicture(file) {
 
 
 export async function changePassword(data) {
-  const response = await fetch(`${API_URL}/me/password`, {
+  const response = await sessionFetch(`${API_URL}/me/password`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -64,7 +65,7 @@ export async function changePassword(data) {
 
 
 export async function requestEmailChange(data) {
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/me/email/change-request`,
     {
       method: "POST",
@@ -86,7 +87,7 @@ export async function requestEmailChange(data) {
 }
 
 export async function verifyEmailChange(code) {
-  const response = await fetch(
+  const response = await sessionFetch(
     `${API_URL}/me/email/verify`,
     {
       method: "POST",

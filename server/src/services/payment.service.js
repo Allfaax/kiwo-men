@@ -221,7 +221,7 @@ async function settle(
         order.status === "pending" &&
         order.expiresAt <= new Date()
       ) {
-        await inventory(activeItems(order), "release", session);
+        await inventory(activeItems(order), "release", session, order);
         if (order.reservedPaise)
           await post(
             order,

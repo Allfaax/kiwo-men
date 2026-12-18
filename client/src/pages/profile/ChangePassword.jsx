@@ -1,8 +1,12 @@
+import { useAuth } from "../../context/AuthContext";
+import { feedback as notify } from "../../utils/notify";
+import Form from "../../components/Form";
 
 import { useState } from "react";
 import { changePassword } from "../../services/profile.services";
 
 function ChangePassword() {
+  const { user } = useAuth();
   const [form, setForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -40,7 +44,7 @@ function ChangePassword() {
         newPassword: form.newPassword,
       });
 
-      setSuccess("Password changed successfully");
+      notify.success("Password changed successfully");
 
       setForm({
         currentPassword: "",
@@ -66,6 +70,8 @@ function ChangePassword() {
     boxSizing: "border-box",
   };
 
+  if (user?.hasPassword === false)
+    return <p>Manage your password through Google.</p>;
   return (
     <main
       style={{
@@ -77,14 +83,10 @@ function ChangePassword() {
     >
       <div style={{ maxWidth: "500px" }}>
         <h1>CHANGE PASSWORD</h1>
-        <p style={{ color: "#a1a1aa" }}>
-          Update your account password.
-        </p>
+        <p style={{ color: "#a1a1aa" }}>Update your account password.</p>
 
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="current-password">
-            CURRENT PASSWORD
-          </label>
+        <Form onSubmit={handleSubmit}>
+          <label htmlFor="current-password">CURRENT PASSWORD</label>
           <input
             id="current-password"
             type="password"
@@ -96,9 +98,7 @@ function ChangePassword() {
             style={inputStyle}
           />
 
-          <label htmlFor="new-password">
-            NEW PASSWORD
-          </label>
+          <label htmlFor="new-password">NEW PASSWORD</label>
           <input
             id="new-password"
             type="password"
@@ -112,9 +112,7 @@ function ChangePassword() {
             style={inputStyle}
           />
 
-          <label htmlFor="confirm-password">
-            CONFIRM NEW PASSWORD
-          </label>
+          <label htmlFor="confirm-password">CONFIRM NEW PASSWORD</label>
           <input
             id="confirm-password"
             type="password"
@@ -152,7 +150,7 @@ function ChangePassword() {
           >
             {loading ? "UPDATING..." : "CHANGE PASSWORD"}
           </button>
-        </form>
+        </Form>
       </div>
     </main>
   );

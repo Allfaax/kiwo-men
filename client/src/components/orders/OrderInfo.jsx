@@ -191,7 +191,7 @@ export default function OrderInfo({ order: o, admin }) {
                   {inr((c.credit || 0) / 100)}
                 </>
               )}
-              {c.restored > 0 && "Hold released " + inr(c.restored / 100)}
+              {c.restored > 0 && "Hold Released · " + inr(c.restored / 100)}
             </p>
           </div>
         ))}

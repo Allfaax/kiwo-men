@@ -1,5 +1,6 @@
+import { sessionFetch } from "./sessionFetch";
 export async function request(path, body, method = body ? "POST" : "GET") {
-  const response = await fetch("http://localhost:5000/api/" + path, {
+  const response = await sessionFetch("http://localhost:5000/api/" + path, {
     credentials: "include",
     method,
     headers: { "Content-Type": "application/json" },

@@ -1,5 +1,6 @@
 const API_URL = "http://localhost:5000/api/auth";
 
+const authUrl = admin => admin ? "http://localhost:5000/api/admin/auth" : API_URL;
 export async function registerCustomer(data){
   const response = await fetch(`${API_URL}/register`,{
     method : "POST",  
@@ -19,8 +20,8 @@ export async function registerCustomer(data){
   return result;
 }
 
-export async function loginCustomer(data){
-  const response = await fetch(`${API_URL}/login`,{
+export async function loginCustomer(data,admin=false){
+  const response = await fetch(admin ? `${authUrl(true)}/login` : "http://localhost:5000/api/login",{
     method : "POST",
     headers : {
       "Content-Type" : "application/json"
@@ -79,8 +80,9 @@ export async function resendVerificationOtp(email) {
 }
 
 
-export async function getCurrentUser() {
-  const response = await fetch(`${API_URL}/me`, {
+export async function getCurrentUser(admin=false) {
+  const response = await fetch(`${authUrl(admin)}/me`, {
+    cache: "no-store",
     method: "GET",
     credentials: "include",
   });
@@ -100,8 +102,8 @@ export async function getCurrentUser() {
 
 
 
-export async function forgotPassword(email) {
-  const response = await fetch(`${API_URL}/forgot-password`, {
+export async function forgotPassword(email,admin=false) {
+  const response = await fetch(`${authUrl(admin)}/forgot-password`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -122,8 +124,8 @@ export async function forgotPassword(email) {
 
 
 
-export async function resetPassword(data) {
-  const response = await fetch(`${API_URL}/reset-password`, {
+export async function resetPassword(data,admin=false) {
+  const response = await fetch(`${authUrl(admin)}/reset-password`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -141,8 +143,8 @@ export async function resetPassword(data) {
   return result;
 }
 
-export async function logoutUser() {
-  const response = await fetch(`${API_URL}/logout`, {
+export async function logoutUser(admin=false) {
+  const response = await fetch(`${authUrl(admin)}/logout`, {
     method: "POST",
     credentials: "include",
   });
